@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NexusAI — OpenRouter Free Studio</title>
+  
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            oled: {
+              bg: '#0b0c0e',
+              surface: '#131519',
+              card: '#1b1d22',
+              cardHover: '#23262d',
+              border: '#282b33',
+              accent: '#3b82f6',
+              accentSoft: 'rgba(59, 130, 246, 0.14)',
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- jQuery CDN -->
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+  <style>
+    /* Base OLED styling & custom scrollbars */
+    html, body {
+      height: 100dvh;
+      background-color: #0b0c0e;
+      color: #f3f4f6;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2b2f3a;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f4554;
+    }
+
+    /* Thinking Pattern Column Fade Mask (replicates Screenshot 1 top/bottom gradient fade) */
+    .thinking-fade-mask {
+      mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 92%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 14%, black 92%, transparent 100%);
+    }
+
+    /* Composer Active Blue Glow Border (replicates Screenshot 2) */
+    .composer-shell {
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+      border: 1.5px solid #262932;
+    }
+    .composer-shell:focus-within {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35), 0 8px 28px -6px rgba(37, 99, 235, 0.22);
+    }
+    .composer-shell.is-streaming {
+      border-color: #3b82f6;
+      box-shadow: 0 0 20px rgba(59, 130, 246, 0.32);
+    }
+    .composer-shell:focus-within {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.35), 0 8px 28px -6px rgba(37, 99, 235, 0.22);
+    }
+    .composer-shell.is-streaming {
+      border-color: #3b82f6;
+      box-shadow: 0 0 18px rgba(59, 130, 246, 0.28);
+    }
+
+    /* Active Pill Button Style (DeepSeek "Think" / "Search" pills) */
+    .pill-btn {
+      transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 1px solid #2e323c;
+      background-color: #181a1f;
+      color: #9ca3af;
+    }
+    .pill-btn:hover {
+      background-color: #21242b;
+      color: #e5e7eb;
+    }
+    .pill-btn.active {
+      background-color: rgba(37, 99, 235, 0.16);
+      border-color: rgba(59, 130, 246, 0.55);
+      color: #60a5fa;
+    }
+
+    /* Popover & Modal animations */
+    @keyframes popUp {
+      from { opacity: 0; transform: translateY(8px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-popup {
+      animation: popUp 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.35; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+    .thinking-dot {
+      animation: pulseDot 1.2s infinite ease-in-out;
+    }
+
+    /* Markdown Prose Overrides */
+    .prose-content p { margin-bottom: 0.75rem; line-height: 1.65; }
+    .prose-content p:last-child { margin-bottom: 0; }
+    .prose-content ul { list-style-type: disc; padding-left: 1.35rem; margin-bottom: 0.75rem; }
+    .prose-content ol { list-style-type: decimal; padding-left: 1.35rem; margin-bottom: 0.75rem; }
+    .prose-content li { margin-bottom: 0.3rem; line-height: 1.6; }
+    .prose-content strong { color: #ffffff; font-weight: 600; }
+    .prose-content code:not(pre code) {
+      background-color: #22252d;
+      color: #93c5fd;
+      padding: 0.15rem 0.4rem;
+      border-radius: 0.375rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84em;
+      border: 1px solid #2e333d;
+    }
+    .prose-content h1, .prose-content h2, .prose-content h3 {
+      color: #f9fafb;
+      font-weight: 600;
+      margin-top: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .prose-content h1 { font-size: 1.2rem; }
+    .prose-content h2 { font-size: 1.08rem; }
+    .prose-content h3 { font-size: 0.98rem; }
+    .prose-content blockquote {
+      border-left: 3px solid #3b82f6;
+      padding-left: 0.85rem;
+      color: #9ca3af;
+      margin: 0.75rem 0;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] overflow-hidden select-none sm:select-auto">
+
+  <!-- TOP HEADER BAR -->
+  <header class="shrink-0 h-14 px-3 sm:px-5 border-b border-oled-border/80 bg-oled-bg/90 backdrop-blur-md flex items-center justify-between z-20">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0">
+        <!-- Spark / Codex Terminal Icon -->
+        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+      </div>
+      <div class="flex flex-col min-w-0">
+        <div class="flex items-center gap-1.5">
+          <span class="font-semibold text-sm sm:text-base tracking-tight text-gray-100 truncate">NexusAI</span>
+          <span id="mode-status-badge" class="text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+            Demo Ready
+          </span>
+        </div>
+        <span id="header-model-subtitle" class="text-[11px] text-gray-400 font-mono truncate">deepseek-r1 • deepseek/deepseek-r1:free</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-1.5 sm:gap-2">
+      <!-- New Chat Button -->
+      <button id="btn-new-chat" title="New Conversation" class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-oled-card transition-colors">
+        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+      </button>
+
+      <!-- Backend & OpenRouter Config Trigger Button -->
+      <button id="btn-open-config" title="Worker & OpenRouter Configuration" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-oled-card hover:bg-oled-cardHover border border-oled-border text-xs font-medium text-gray-200 transition-all">
+        <svg class="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="hidden sm:inline">Config</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CHAT STREAM AREA -->
+  <main id="chat-scroll-container" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 scroll-smooth">
+    <div id="chat-messages-wrapper" class="max-w-3xl mx-auto flex flex-col gap-5 pb-4">
+      
+      <!-- Empty Welcome State -->
+      <div id="welcome-screen" class="my-auto py-8 sm:py-14 flex flex-col items-center text-center px-2">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-b from-[#1e222b] to-[#13151a] border border-oled-border flex items-center justify-center mb-4 shadow-xl">
+          <svg class="w-7 h-7 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v5.714a2.25 2.25 0 01-.659 1.591L5 14.5M9.75 3.104c-.251.023-.501.05-.75.082m.75-.082a24.301 24.301 0 014.5 0m0 0v5.714c0 .597.237 1.17.659 1.591L19.8 15.3M14.25 3.104c.251.023.501.05.75.082M19.8 15.3l-1.57.393A9.065 9.065 0 0112 15a9.065 9.065 0 00-6.23-.693L5 14.5m14.8.8l1.402 1.402c1.232 1.232.65 3.318-1.067 3.611A48.309 48.309 0 0112 21c-2.773 0-5.491-.235-8.135-.687-1.718-.293-2.3-2.379-1.067-3.61L5 14.5" />
+          </svg>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-semibold text-white tracking-tight mb-2">How can I help you build today?</h1>
+        <p class="text-xs sm:text-sm text-gray-400 max-w-md mb-6 leading-relaxed">
+          Connected to <span class="text-gray-200 font-medium">Worker Edge Proxy</span> & <span class="text-gray-200 font-medium">OpenRouter `:free`</span> models with live auto-scrolling reasoning traces. Switch agents below or tap <span class="text-blue-400 font-medium">+</span> to configure.
+        </p>
+
+        <!-- Quick Starter Prompts -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl text-left">
+          <button class="starter-prompt p-3.5 rounded-2xl bg-oled-surface hover:bg-oled-card border border-oled-border transition-all group" data-prompt="Write a dual-API fallback handler in JavaScript with structured error status reporting and explain your reasoning.">
+            <div class="text-xs font-medium text-blue-400 mb-1 flex items-center justify-between">
+              <span>DeepSeek R1 Reasoning</span>
+              <span class="opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+            </div>
+            <div class="text-xs text-gray-300 line-clamp-2">Dual-API fallback handler in JS with structured error reporting</div>
+          </button>
+
+          <button class="starter-prompt p-3.5 rounded-2xl bg-oled-surface hover:bg-oled-card border border-oled-border transition-all group" data-agent="council" data-prompt="Compare edge caching strategies for AI SSE streams using Cloudflare Workers vs Node.js.">
+            <div class="text-xs font-medium text-purple-400 mb-1 flex items-center justify-between">
+              <span>Council Mode (DeepSeek + Kimi)</span>
+              <span class="opacity-0 group-hover:opacity-100 transition-opacity">→</span>
+            </div>
+            <div class="text-xs text-gray-300 line-clamp-2">Dual-agent synthesis comparing edge SSE caching strategies</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Dynamic Messages Append Here -->
+    </div>
+  </main>
+
+  <!-- BOTTOM COMPOSER AREA (Replicating DeepSeek & Codex Screenshots) -->
+  <footer class="shrink-0 px-2.5 sm:px-5 pb-3 pt-1.5 bg-gradient-to-t from-oled-bg via-oled-bg to-transparent z-20">
+    <div class="max-w-3xl mx-auto relative">
+
+      <!-- FLOATING `+` POPUP MENU (Anchored above left `+` button) -->
+      <div id="plus-popup-menu" class="hidden absolute bottom-full left-1 mb-2.5 w-72 rounded-2xl bg-[#191b20] border border-[#2d313b] shadow-2xl shadow-black/80 p-1.5 z-40 animate-popup">
+        <div class="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-500 flex items-center justify-between">
+          <span>Output Target & Tools</span>
+          <span id="popup-target-badge" class="text-[10px] font-mono text-blue-400">H5 Page</span>
+        </div>
+
+        <!-- Output Target Selector: H5 Page / Static Page / WebApp -->
+        <div class="px-1.5 pb-1.5">
+          <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#111317] border border-[#262a34] text-[11px] font-medium">
+            <button type="button" class="target-mode-btn py-1.5 px-1 rounded-lg transition-all text-center" data-target="h5">H5 Page</button>
+            <button type="button" class="target-mode-btn py-1.5 px-1 rounded-lg transition-all text-center" data-target="static">Static Page</button>
+            <button type="button" class="target-mode-btn py-1.5 px-1 rounded-lg transition-all text-center" data-target="webapp">WebApp</button>
+          </div>
+        </div>
+
+        <!-- Agent SKILL.md Toggle Row -->
+        <div class="mx-1.5 mb-1.5 px-2.5 py-2 rounded-xl bg-[#13151a] border border-[#272b36] flex items-center justify-between gap-2">
+          <button type="button" id="menu-edit-skill" class="flex items-center gap-2 text-left min-w-0 flex-1 group">
+            <div class="w-7 h-7 rounded-lg bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center text-indigo-400 shrink-0">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-medium text-gray-100 group-hover:text-blue-300 transition-colors flex items-center gap-1">
+                <span>Agent SKILL.md</span>
+                <span class="text-[10px] text-gray-500">✎</span>
+              </div>
+              <div class="text-[10px] text-gray-400 truncate">Inject skill rules into context</div>
+            </div>
+          </button>
+          <label class="relative inline-flex items-center cursor-pointer shrink-0">
+            <input type="checkbox" id="toggle-skill-md" class="sr-only peer" checked>
+            <div class="w-8 h-4.5 bg-[#262a34] rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:after:translate-x-3.5"></div>
+          </label>
+        </div>
+        
+        <button id="menu-open-config" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#242730] text-left transition-colors group">
+          <div class="w-7 h-7 rounded-lg bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-gray-100 group-hover:text-white">Backend & Agent Config</div>
+            <div class="text-[10px] text-gray-400 truncate">Worker URL, API Key & Models</div>
+          </div>
+        </button>
+
+        <button id="menu-trigger-council" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#242730] text-left transition-colors group">
+          <div class="w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-gray-100 group-hover:text-white">Council Mode (DS + Kimi)</div>
+            <div class="text-[10px] text-gray-400 truncate">Parallel dual-agent `/v1/council`</div>
+          </div>
+        </button>
+
+        <button id="menu-attach-file" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#242730] text-left transition-colors group">
+          <div class="w-7 h-7 rounded-lg bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-gray-100 group-hover:text-white">Attach Code / Text</div>
+            <div class="text-[10px] text-gray-400 truncate">Load .js, .py, .json, .md, .html</div>
+          </div>
+        </button>
+
+        <button id="menu-open-storage" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-[#242730] text-left transition-colors group">
+          <div class="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
+            </svg>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-medium text-gray-100 group-hover:text-white flex items-center justify-between">
+              <span>Storage & Backup</span>
+              <span id="popup-storage-size" class="text-[10px] font-mono text-emerald-400">0 KB</span>
+            </div>
+            <div class="text-[10px] text-gray-400 truncate">Repair, export JSON/MD & inspect</div>
+          </div>
+        </button>
+
+        <div class="my-1 border-t border-oled-border"></div>
+
+        <button id="menu-clear-chat" class="w-full flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-red-500/10 text-left transition-colors group">
+          <div class="w-7 h-7 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400 shrink-0">
+            <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-medium text-red-400">Clear Session</div>
+          </div>
+        </button>
+      </div>
+
+      <!-- FLOATING AGENT SWITCHER POPUP (Anchored above `>_ Agent ⌄` pill) -->
+      <div id="agent-popup-menu" class="hidden absolute bottom-full left-12 mb-2.5 w-72 rounded-2xl bg-[#191b20] border border-[#2d313b] shadow-2xl shadow-black/80 p-1.5 z-40 animate-popup">
+        <div class="px-3 py-1.5 flex items-center justify-between">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-gray-500">Select AI Agent</span>
+          <span id="agent-source-tag" class="text-[10px] font-mono text-blue-400">Worker Registry</span>
+        </div>
+        <div id="agent-list-container" class="space-y-0.5 max-h-64 overflow-y-auto">
+          <!-- Dynamically populated from AGENT_PRESETS / /v1/models -->
+        </div>
+      </div>
+
+      <!-- Hidden File Input for Code Attachment -->
+      <input type="file" id="hidden-file-input" class="hidden" accept=".txt,.js,.ts,.jsx,.tsx,.py,.html,.css,.json,.md,.csv,.xml,.yaml,.yml" />
+
+      <!-- COMPOSER CARD (Matches Screenshot 1 & 2) -->
+      <div id="composer-container" class="composer-shell rounded-[22px] bg-[#16181d] p-3 sm:p-3.5 shadow-2xl">
+        
+        <!-- Codex-style Subtle Top Status Banner (Visible during streaming or when attachment loaded) -->
+        <div id="composer-status-strip" class="hidden mb-2 px-1 flex items-center justify-between text-xs text-gray-400">
+          <div class="flex items-center gap-2 truncate">
+            <span class="w-2 h-2 rounded-full bg-blue-500 animate-pulse shrink-0"></span>
+            <span id="composer-status-text" class="truncate">Agent is reasoning & streaming... You can queue instructions while I work...</span>
+          </div>
+          <button id="btn-clear-attachment" class="hidden text-[11px] text-red-400 hover:text-red-300 ml-2 shrink-0">Remove file</button>
+        </div>
+
+        <!-- Auto-Expanding Textarea -->
+        <textarea 
+          id="chat-input" 
+          rows="1" 
+          placeholder="Type a message or ask anything..." 
+          class="w-full bg-transparent text-gray-100 placeholder-gray-500 text-[15px] leading-relaxed resize-none focus:outline-none max-h-36 px-1 mb-2.5"
+        ></textarea>
+
+        <!-- Bottom Action Toolbar (Codex `+` & Agent Switcher on Left + DeepSeek Think/Search & Stop/Send on Right) -->
+        <div class="flex items-center justify-between gap-1.5 pt-0.5">
+          
+          <!-- Left Controls: `+` Circle + `>_ Agent ⌄` Switcher + `Think` & `Search` Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+            <!-- `+` Circular Button (Screenshot 2 left position) -->
+            <button id="btn-plus-toggle" type="button" title="More Actions & Backend Config" class="w-8 h-8 rounded-full border border-[#343844] bg-[#20232a] hover:bg-[#2a2e37] text-gray-200 flex items-center justify-center transition-transform active:scale-95 shrink-0">
+              <svg id="plus-icon-svg" class="w-4 h-4 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+            </button>
+
+            <!-- Codex-style Agent Switcher Pill (`>_ DeepSeek R1 ⌄`) -->
+            <button id="pill-agent-select" type="button" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full text-xs font-semibold text-gray-100 hover:text-white bg-[#1e2128] hover:bg-[#262a33] border border-[#303542] transition-colors shrink-0">
+              <span class="w-4 h-4 rounded-full bg-zinc-900 border border-zinc-600 flex items-center justify-center text-[9px] font-mono text-blue-400">&gt;_</span>
+              <span id="pill-agent-label" class="max-w-[92px] sm:max-w-[130px] truncate">DeepSeek R1</span>
+              <svg class="w-3 h-3 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            <!-- DeepThink Pill -->
+            <button id="pill-think" type="button" class="pill-btn active flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="2.5"></circle>
+                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(30 12 12)"></ellipse>
+                <ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-30 12 12)"></ellipse>
+              </svg>
+              <span>Think</span>
+            </button>
+
+            <!-- Build Target Quick Cycle Pill (H5 Page / Static Page / WebApp) -->
+            <button id="pill-build-target" type="button" title="Cycle Output Target: H5 Page / Static Page / WebApp" class="pill-btn active flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium shrink-0">
+              <span id="pill-build-target-label">H5 Page</span>
+              <svg class="w-3 h-3 opacity-75" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+              </svg>
+            </button>
+
+            <!-- Search / Web Context Pill -->
+            <button id="pill-search" type="button" class="pill-btn flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs font-medium shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M3.6 9h16.8M3.6 15h16.8"></path>
+                <path d="M11.5 3a17 17 0 0 0 0 18M12.5 3a17 17 0 0 1 0 18"></path>
+              </svg>
+              <span class="hidden xs:inline sm:inline">Search</span>
+            </button>
+          </div>
+
+          <!-- Right Controls: Voice Mic Button & Send / Red Stop Pill Button -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Voice Input Button -->
+            <button id="btn-voice-input" type="button" title="Voice Dictation" class="w-8 h-8 rounded-full border border-[#343844] bg-[#20232a] hover:bg-[#2a2e37] text-gray-300 flex items-center justify-center transition-colors">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+              </svg>
+            </button>
+
+            <!-- Send / Codex Red Stop Button -->
+            <button id="btn-send-stop" type="button" title="Send Message" class="h-8 px-3 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center gap-1.5 shadow-lg shadow-blue-600/30 transition-all active:scale-95 text-xs font-semibold">
+              <!-- Send Up Arrow Icon (Default) -->
+              <svg id="icon-send" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 10l7-7m0 0l7 7m-7-7v18" />
+              </svg>
+              <!-- Codex Red Stop Pill Content (Visible while streaming) -->
+              <span id="stop-pill-content" class="hidden flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-full border-2 border-white flex items-center justify-center">
+                  <span class="w-1.5 h-1.5 bg-white rounded-[1px]"></span>
+                </span>
+                <span>Stop</span>
+              </span>
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- BACKEND WORKER & OPENROUTER CONFIGURATION MODAL POPUP -->
+  <div id="config-modal-backdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="config-modal-card" class="w-full sm:max-w-lg bg-[#14161b] border-t sm:border border-[#2b2f3a] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-popup max-h-[92dvh] flex flex-col">
+      
+      <!-- Modal Header -->
+      <div class="px-5 py-4 border-b border-oled-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-blue-600/20 border border-blue-500/30 flex items-center justify-center text-blue-400">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-white">AI Backend & Agent Configuration</h2>
+            <p class="text-[11px] text-gray-400">Cloudflare `worker.js` Edge Proxy or Direct OpenRouter `:free`</p>
+          </div>
+        </div>
+        <button id="btn-close-config" class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-oled-card transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Connection Mode Tabs -->
+      <div class="px-5 pt-3.5 shrink-0">
+        <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-[#0e1014] border border-[#252832] text-xs font-medium">
+          <button type="button" class="conn-tab py-2 rounded-xl transition-all" data-mode="worker">Worker Proxy</button>
+          <button type="button" class="conn-tab py-2 rounded-xl transition-all" data-mode="openrouter">Direct OpenRouter</button>
+          <button type="button" class="conn-tab py-2 rounded-xl transition-all" data-mode="demo">Demo Stream</button>
+        </div>
+      </div>
+
+      <!-- Modal Scrollable Body -->
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        
+        <!-- PANEL A: CLOUDFLARE WORKER PROXY (`worker.js`) -->
+        <div id="panel-mode-worker" class="space-y-3.5">
+          <div class="p-3 rounded-2xl bg-blue-500/10 border border-blue-500/25 text-xs text-blue-200 leading-relaxed">
+            <strong>Recommended:</strong> Connects to your deployed <code>worker.js</code> endpoint. Keeps <code>OPENROUTER_API_KEY</code> safe on the edge and unlocks automatic <code>:free</code> model cascade & <code>/v1/council</code>.
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Worker Base URL</label>
+            <input 
+              type="url" 
+              id="cfg-worker-url" 
+              placeholder="https://nexus-ai-worker.your-subdomain.workers.dev" 
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e1014] border border-[#2b2f3a] text-gray-100 placeholder-gray-600 text-xs font-mono focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Proxy Access Token (`x-proxy-token`, optional)</label>
+            <input 
+              type="password" 
+              id="cfg-worker-token" 
+              placeholder="Matches PROXY_ACCESS_TOKEN secret if enabled" 
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e1014] border border-[#2b2f3a] text-gray-100 placeholder-gray-600 text-xs font-mono focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-0.5">
+            <button type="button" id="btn-sync-worker" class="flex-1 py-2.5 px-3 rounded-xl bg-[#1d222d] hover:bg-[#252b38] border border-blue-500/40 text-blue-300 text-xs font-semibold flex items-center justify-center gap-2 transition-colors">
+              <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              <span>Test `/health` & Sync `/v1/models`</span>
+            </button>
+          </div>
+          <div id="worker-sync-status" class="hidden text-[11px] font-mono px-3 py-2 rounded-xl bg-[#0e1014] border border-[#262a34] text-gray-300"></div>
+        </div>
+
+        <!-- PANEL B: DIRECT OPENROUTER BROWSER MODE -->
+        <div id="panel-mode-openrouter" class="hidden space-y-3.5">
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label class="text-xs font-medium text-gray-300">OpenRouter API Key</label>
+              <a href="https://openrouter.ai/keys" target="_blank" rel="noopener" class="text-[11px] text-blue-400 hover:underline">Get free key ↗</a>
+            </div>
+            <div class="relative">
+              <input 
+                type="password" 
+                id="cfg-api-key" 
+                placeholder="sk-or-v1-..." 
+                class="w-full px-3.5 py-2.5 pr-16 rounded-xl bg-[#0e1014] border border-[#2b2f3a] text-gray-100 placeholder-gray-600 text-xs font-mono focus:outline-none focus:border-blue-500"
+              />
+              <button type="button" id="btn-toggle-key-vis" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[11px] text-gray-400 hover:text-gray-200 px-2 py-1 rounded">
+                Show
+              </button>
+            </div>
+            <p class="text-[11px] text-gray-500 mt-1">Stored locally in browser <code>localStorage</code> only.</p>
+          </div>
+        </div>
+
+        <!-- PANEL C: DEMO STREAM MODE -->
+        <div id="panel-mode-demo" class="hidden">
+          <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-xs text-emerald-200 leading-relaxed">
+            <strong>Built-in Demo Stream Mode:</strong> Simulates live DeepSeek R1 / Kimi reasoning tokens, auto-scrolling Thinking columns, and Council dual-agent responses with zero backend or API key required.
+          </div>
+        </div>
+
+        <!-- SHARED MODEL & AGENT SETTINGS -->
+        <div class="pt-1 border-t border-oled-border space-y-3.5">
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Active Agent Persona</label>
+            <select id="cfg-agent-select" class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e1014] border border-[#2b2f3a] text-gray-100 text-xs focus:outline-none focus:border-blue-500">
+              <option value="deepseek-r1">DeepSeek R1 (`deepseek/deepseek-r1:free`) — Reasoner</option>
+              <option value="kimi-analyst">Kimi Analyst (`moonshotai/kimi-k2:free`) — Long-Context</option>
+              <option value="coding-master">Coding Master (`qwen/qwen-2.5-coder-32b-instruct:free`)</option>
+              <option value="auto-free">OpenRouter Auto (`openrouter/free`) — Smart Router</option>
+              <option value="council">Council Mode (`DeepSeek R1 + Kimi Parallel`)</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Model Slug Override (`:free`)</label>
+            <input 
+              type="text" 
+              id="cfg-model-custom" 
+              value="deepseek/deepseek-r1:free"
+              placeholder="e.g. deepseek/deepseek-r1:free" 
+              class="w-full px-3.5 py-2.5 rounded-xl bg-[#0e1014] border border-[#2b2f3a] text-gray-100 text-xs font-mono focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-gray-300 mb-1.5">Temperature: <span id="cfg-temp-val" class="text-blue-400 font-mono">0.6</span></label>
+              <input type="range" id="cfg-temperature" min="0" max="1.5" step="0.1" value="0.6" class="w-full accent-blue-600 cursor-pointer" />
+            </div>
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#0e1014] border border-[#2b2f3a]">
+              <span class="text-xs text-gray-300">Auto-collapse Think</span>
+              <input type="checkbox" id="cfg-autocollapse-think" class="w-4 h-4 accent-blue-600 rounded cursor-pointer" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-gray-300 mb-1.5">Custom System Prompt (Optional override)</label>
+            <textarea id="cfg-system-prompt" rows="2" class="w-full px-3.5 py-2 rounded-xl bg-[#0e1014] border border-[#2b2f3a] text-gray-200 text-xs focus:outline-none focus:border-blue-500 resize-none" placeholder="Leave blank to use the Worker's built-in agent persona prompt..."></textarea>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="px-5 py-3.5 border-t border-oled-border bg-[#111317] flex items-center justify-between gap-3 shrink-0">
+        <button id="btn-reset-config" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-oled-card transition-colors">
+          Reset Defaults
+        </button>
+        <button id="btn-save-config" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-lg shadow-blue-600/25 transition-all">
+          Save & Apply
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION BANNER -->
+  <div id="toast-banner" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#222630] border border-[#353b4a] text-xs font-medium text-gray-100 shadow-2xl flex items-center gap-2 animate-popup">
+    <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+    <span id="toast-message">Saved!</span>
+  </div>
+
+  <!-- AGENT SKILL.MD EDITOR MODAL -->
+  <div id="skill-modal-backdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-lg bg-[#14161b] border-t sm:border border-[#2b2f3a] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-popup max-h-[90dvh] flex flex-col">
+      <div class="px-5 py-4 border-b border-oled-border flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400 font-mono text-xs font-bold">
+            MD
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-white">Agent `SKILL.md` Instructions</h2>
+            <p class="text-[11px] text-gray-400">Automatically prepended when `SKILL.md` toggle is active</p>
+          </div>
+        </div>
+        <button id="btn-close-skill" type="button" class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-oled-card transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 overflow-y-auto">
+        <div class="flex items-center justify-between p-3 rounded-xl bg-[#0e1014] border border-[#262a34]">
+          <span class="text-xs font-medium text-gray-200">Enable `SKILL.md` Context Injection</span>
+          <input type="checkbox" id="modal-toggle-skill-md" class="w-4 h-4 accent-blue-600 rounded cursor-pointer" checked />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-gray-300 mb-1.5">SKILL.md Content</label>
+          <textarea id="skill-md-editor" rows="9" class="w-full p-3.5 rounded-xl bg-[#0e1014] border border-[#2b2f3a] text-gray-200 text-xs font-mono leading-relaxed focus:outline-none focus:border-blue-500 resize-y"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 border-t border-oled-border bg-[#111317] flex items-center justify-between gap-2 shrink-0">
+        <button id="btn-reset-skill" type="button" class="px-3 py-2 rounded-xl text-xs font-medium text-gray-400 hover:text-white hover:bg-oled-card transition-colors">
+          Reset Default Skill
+        </button>
+        <button id="btn-save-skill" type="button" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold shadow-lg shadow-blue-600/25 transition-all">
+          Save SKILL.md
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STORAGE MANAGER & REPAIR MODAL -->
+  <div id="storage-modal-backdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full sm:max-w-md bg-[#14161b] border-t sm:border border-[#2b2f3a] rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden animate-popup flex flex-col">
+      <div class="px-5 py-4 border-b border-oled-border flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-emerald-600/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-sm sm:text-base font-semibold text-white">Storage Diagnostics & Repair</h2>
+            <p class="text-[11px] text-gray-400">Inspect, repair corrupted keys, or export state</p>
+          </div>
+        </div>
+        <button id="btn-close-storage" type="button" class="p-2 rounded-xl text-gray-400 hover:text-white hover:bg-oled-card transition-colors">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 space-y-3 text-xs">
+        <div class="p-3.5 rounded-2xl bg-[#0e1014] border border-[#262a34] space-y-2 font-mono">
+          <div class="flex justify-between">
+            <span class="text-gray-400">Config State:</span>
+            <span id="diag-cfg-status" class="text-emerald-400">Valid (0 B)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-400">Chat History:</span>
+            <span id="diag-chat-status" class="text-blue-400">0 msgs (0 B)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-gray-400">SKILL.md Store:</span>
+            <span id="diag-skill-status" class="text-indigo-400">Active (0 B)</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btn-repair-storage" type="button" class="py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 font-semibold transition-colors">
+            🛠 Repair & Compact
+          </button>
+          <button id="btn-export-md-modal" type="button" class="py-2.5 px-3 rounded-xl bg-[#1d222d] hover:bg-[#252b38] border border-[#313849] text-gray-200 font-semibold transition-colors">
+            ⬇ Export Markdown
+          </button>
+          <button id="btn-export-json" type="button" class="py-2.5 px-3 rounded-xl bg-[#1d222d] hover:bg-[#252b38] border border-[#313849] text-gray-200 font-semibold transition-colors">
+            📦 Backup JSON
+          </button>
+          <button id="btn-purge-storage" type="button" class="py-2.5 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/35 text-red-300 font-semibold transition-colors">
+            🗑 Purge All Storage
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION LOGIC (jQuery + Vanilla JS SSE Streaming & Thinking Auto-Scroll) -->
+  <script>
+    $(function () {
+      // ==========================================
+      // 1. STATE, AGENT REGISTRY & CONFIGURATION
+      // ==========================================
+      const STORAGE_KEY_CFG = 'nexus_worker_openrouter_cfg_v2';
+      const STORAGE_KEY_CHAT = 'nexus_worker_openrouter_chat_v2';
+
+      const DEFAULT_SKILL_MD = `---
+name: ui-ux-solver-master
+description: H5 Mobile, Static Landing, and Full-Stack WebApp Solver
+---
+# Execution Rules
+1. Deliver complete, self-contained, zero-placeholder code with strict error handling.
+2. Respect the selected build target (H5 Mobile WebApp, Static Landing Page, or Interactive WebApp).
+3. Structure reasoning clearly before outputting final production code.`;
+
+      const BUILD_TARGETS = {
+        h5: {
+          id: 'h5',
+          label: 'H5 Page',
+          instruction: '[Output Target: Mobile-First H5 Web App — single-file HTML5, touch-friendly controls, responsive viewport, fast mobile rendering.]'
+        },
+        static: {
+          id: 'static',
+          label: 'Static Page',
+          instruction: '[Output Target: Static Landing Page — clean semantic HTML/CSS, SEO-ready structure, crisp typography, zero backend dependency.]'
+        },
+        webapp: {
+          id: 'webapp',
+          label: 'WebApp',
+          instruction: '[Output Target: Interactive SPA WebApp — rich client state, modular architecture, localStorage persistence, and full UI interactivity.]'
+        }
+      };
+
+      const DEFAULT_AGENTS = [
+        {
+          id: 'deepseek-r1',
+          shortLabel: 'DeepSeek R1',
+          label: 'DeepSeek R1 (Reasoner)',
+          primary_model: 'deepseek/deepseek-r1:free',
+          badge: 'Reasoning',
+          desc: 'Step-by-step CoT trace + `:free` cascade'
+        },
+        {
+          id: 'kimi-analyst',
+          shortLabel: 'Kimi Analyst',
+          label: 'Kimi K2 / Moonshot',
+          primary_model: 'moonshotai/kimi-k2:free',
+          badge: 'Synthesis',
+          desc: 'Long-context analysis & structured engineering'
+        },
+        {
+          id: 'coding-master',
+          shortLabel: 'Coding Master',
+          label: 'Coding Master (Qwen 32B)',
+          primary_model: 'qwen/qwen-2.5-coder-32b-instruct:free',
+          badge: 'Code',
+          desc: 'Zero-placeholder full-stack implementation'
+        },
+        {
+          id: 'auto-free',
+          shortLabel: 'Auto :free',
+          label: 'OpenRouter Auto (:free)',
+          primary_model: 'openrouter/free',
+          badge: 'Router',
+          desc: 'Automatic healthy free-tier model selection'
+        },
+        {
+          id: 'council',
+          shortLabel: 'Council (DS+Kimi)',
+          label: 'Multi-Agent Council',
+          primary_model: 'deepseek-r1 + kimi-analyst',
+          badge: 'Dual',
+          desc: 'Queries DeepSeek R1 & Kimi concurrently'
+        }
+      ];
+
+      const DEFAULT_CONFIG = {
+        connectionMode: 'demo', // 'worker' | 'openrouter' | 'demo'
+        workerUrl: '',
+        workerToken: '',
+        apiKey: '',
+        agentId: 'deepseek-r1',
+        model: 'deepseek/deepseek-r1:free',
+        temperature: 0.6,
+        autoCollapseThink: false,
+        systemPrompt: '',
+        buildTarget: 'h5', // 'h5' | 'static' | 'webapp'
+        skillEnabled: true,
+        skillMd: DEFAULT_SKILL_MD
+      };
+
+      let config = { ...DEFAULT_CONFIG };
+      let availableAgents = [...DEFAULT_AGENTS];
+      let messages = [];
+      let uiState = {
+        thinkEnabled: true,
+        searchEnabled: false,
+        isStreaming: false,
+        attachedFile: null,
+        abortController: null
+      };
+
+      function getStorageStats() {
+        let cfgBytes = 0;
+        let chatBytes = 0;
+        let cfgValid = true;
+        let chatValid = true;
+
+        try {
+          const rawCfg = localStorage.getItem(STORAGE_KEY_CFG) || '';
+          cfgBytes = new Blob([rawCfg]).size;
+          if (rawCfg) JSON.parse(rawCfg);
+        } catch (_) {
+          cfgValid = false;
+        }
+
+        try {
+          const rawChat = localStorage.getItem(STORAGE_KEY_CHAT) || '';
+          chatBytes = new Blob([rawChat]).size;
+          if (rawChat) {
+            const parsed = JSON.parse(rawChat);
+            if (!Array.isArray(parsed)) chatValid = false;
+          }
+        } catch (_) {
+          chatValid = false;
+        }
+
+        const skillBytes = new Blob([config.skillMd || '']).size;
+        const totalKB = ((cfgBytes + chatBytes) / 1024).toFixed(1);
+        return { cfgBytes, chatBytes, skillBytes, totalKB, cfgValid, chatValid };
+      }
+
+      function updateStorageBadges() {
+        const stats = getStorageStats();
+        $('#popup-storage-size').text(`${stats.totalKB} KB`);
+        $('#diag-cfg-status')
+          .text(stats.cfgValid ? `Valid (${stats.cfgBytes} B)` : 'Corrupted (Needs Repair)')
+          .toggleClass('text-emerald-400', stats.cfgValid)
+          .toggleClass('text-red-400', !stats.cfgValid);
+        $('#diag-chat-status')
+          .text(stats.chatValid ? `${messages.length} msgs (${stats.chatBytes} B)` : 'Corrupted (Needs Repair)')
+          .toggleClass('text-blue-400', stats.chatValid)
+          .toggleClass('text-red-400', !stats.chatValid);
+        $('#diag-skill-status').text(`${config.skillEnabled ? 'Active' : 'Off'} (${stats.skillBytes} B)`);
+      }
+
+      function loadState() {
+        try {
+          const savedCfg = localStorage.getItem(STORAGE_KEY_CFG);
+          if (savedCfg) {
+            const parsed = JSON.parse(savedCfg);
+            if (parsed && typeof parsed === 'object') {
+              config = { ...DEFAULT_CONFIG, ...parsed };
+            }
+          }
+        } catch (e) {
+          console.warn('Repaired corrupted config storage:', e);
+          config = { ...DEFAULT_CONFIG };
+          localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(config));
+        }
+
+        try {
+          const savedChat = localStorage.getItem(STORAGE_KEY_CHAT);
+          if (savedChat) {
+            const parsedChat = JSON.parse(savedChat);
+            if (Array.isArray(parsedChat)) {
+              messages = parsedChat.filter(m => m && typeof m.role === 'string' && typeof m.content === 'string');
+            } else {
+              throw new Error('Chat history is not an array');
+            }
+          }
+        } catch (e) {
+          console.warn('Repaired corrupted chat storage:', e);
+          messages = [];
+          localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify([]));
+        }
+        updateStorageBadges();
+      }
+
+      function saveConfig() {
+        try {
+          localStorage.setItem(STORAGE_KEY_CFG, JSON.stringify(config));
+        } catch (e) {
+          showToast('Storage warning: could not persist config');
+        }
+        syncConfigUI();
+        updateStorageBadges();
+      }
+
+      function saveChat() {
+        try {
+          localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(messages));
+        } catch (e) {
+          // Auto-compact oldest messages if quota exceeded
+          if (messages.length > 6) {
+            messages = messages.slice(-6);
+            try {
+              localStorage.setItem(STORAGE_KEY_CHAT, JSON.stringify(messages));
+              showToast('Auto-compacted older messages to free storage');
+            } catch (_) {}
+          }
+        }
+        updateStorageBadges();
+      }
+
+      function showToast(msg) {
+        $('#toast-message').text(msg);
+        $('#toast-banner').removeClass('hidden');
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(() => {
+          $('#toast-banner').addClass('hidden');
+        }, 2500);
+      }
+
+      // ==========================================
+      // 2. AGENT SWITCHER & CONFIG MODAL SYNC
+      // ==========================================
+      function getActiveAgentObj() {
+        return availableAgents.find(a => a.id === config.agentId) || availableAgents[0];
+      }
+
+      function renderAgentSwitcherList() {
+        const $container = $('#agent-list-container').empty();
+        availableAgents.forEach(agent => {
+          const isSelected = agent.id === config.agentId;
+          const $item = $(`
+            <button type="button" class="w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left transition-colors ${isSelected ? 'bg-blue-600/15 border border-blue-500/35' : 'hover:bg-[#242730] border border-transparent'}">
+              <div class="min-w-0">
+                <div class="text-xs font-semibold ${isSelected ? 'text-blue-300' : 'text-gray-100'} flex items-center gap-1.5">
+                  <span class="truncate">${escapeHtml(agent.label)}</span>
+                </div>
+                <div class="text-[10px] font-mono text-gray-400 truncate mt-0.5">${escapeHtml(agent.primary_model)}</div>
+              </div>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-[#232732] text-gray-300 border border-[#323746] shrink-0">${escapeHtml(agent.badge || 'Agent')}</span>
+            </button>
+          `);
+          $item.on('click', function () {
+            config.agentId = agent.id;
+            if (agent.id !== 'council') {
+              config.model = agent.primary_model;
+            }
+            saveConfig();
+            $('#agent-popup-menu').addClass('hidden');
+            showToast(`Switched to ${agent.shortLabel}`);
+          });
+          $container.append($item);
+        });
+      }
+
+      function setModalConnectionTab(mode) {
+        $('.conn-tab').each(function () {
+          const isMatch = $(this).data('mode') === mode;
+          $(this)
+            .toggleClass('bg-blue-600 text-white shadow', isMatch)
+            .toggleClass('text-gray-400 hover:text-gray-200', !isMatch);
+        });
+        $('#panel-mode-worker').toggleClass('hidden', mode !== 'worker');
+        $('#panel-mode-openrouter').toggleClass('hidden', mode !== 'openrouter');
+        $('#panel-mode-demo').toggleClass('hidden', mode !== 'demo');
+      }
+
+      function syncConfigUI() {
+        const activeAgent = getActiveAgentObj();
+        $('#pill-agent-label').text(activeAgent.shortLabel);
+        $('#header-model-subtitle').text(`${activeAgent.id} • ${config.model}`);
+
+        // Sync Build Target UI (H5 Page / Static Page / WebApp)
+        const targetObj = BUILD_TARGETS[config.buildTarget] || BUILD_TARGETS.h5;
+        $('#pill-build-target-label').text(targetObj.label);
+        $('#popup-target-badge').text(targetObj.label);
+        $('.target-mode-btn').each(function () {
+          const isMatch = $(this).data('target') === targetObj.id;
+          $(this)
+            .toggleClass('bg-blue-600 text-white shadow', isMatch)
+            .toggleClass('text-gray-400 hover:text-gray-200', !isMatch);
+        });
+
+        // Sync SKILL.md toggles
+        $('#toggle-skill-md').prop('checked', Boolean(config.skillEnabled));
+        $('#modal-toggle-skill-md').prop('checked', Boolean(config.skillEnabled));
+        $('#skill-md-editor').val(config.skillMd || DEFAULT_SKILL_MD);
+
+        const $badge = $('#mode-status-badge');
+        if (config.connectionMode === 'worker' && config.workerUrl) {
+          $badge
+            .text('Worker Edge')
+            .attr('class', 'text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-blue-500/15 text-blue-400 border border-blue-500/30 shrink-0');
+        } else if (config.connectionMode === 'openrouter' && config.apiKey) {
+          $badge
+            .text('OpenRouter Direct')
+            .attr('class', 'text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30 shrink-0');
+        } else {
+          $badge
+            .text('Demo Ready')
+            .attr('class', 'text-[10px] font-medium px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0');
+        }
+
+        // Populate Modal Fields
+        setModalConnectionTab(config.connectionMode);
+        $('#cfg-worker-url').val(config.workerUrl);
+        $('#cfg-worker-token').val(config.workerToken);
+        $('#cfg-api-key').val(config.apiKey);
+        $('#cfg-agent-select').val(config.agentId);
+        $('#cfg-model-custom').val(config.model);
+        $('#cfg-temperature').val(config.temperature);
+        $('#cfg-temp-val').text(config.temperature);
+        $('#cfg-autocollapse-think').prop('checked', config.autoCollapseThink);
+        $('#cfg-system-prompt').val(config.systemPrompt);
+
+        renderAgentSwitcherList();
+      }
+
+      function openConfigModal() {
+        $('#plus-popup-menu, #agent-popup-menu').addClass('hidden');
+        $('#plus-icon-svg').removeClass('rotate-45');
+        syncConfigUI();
+        $('#config-modal-backdrop').removeClass('hidden');
+      }
+
+      function closeConfigModal() {
+        $('#config-modal-backdrop').addClass('hidden');
+      }
+
+      $('#btn-open-config, #menu-open-config').on('click', openConfigModal);
+      $('#btn-close-config').on('click', closeConfigModal);
+      $('#config-modal-backdrop').on('click', function (e) {
+        if (e.target === this) closeConfigModal();
+      });
+
+      $('.conn-tab').on('click', function () {
+        setModalConnectionTab($(this).data('mode'));
+      });
+
+      $('#cfg-agent-select').on('change', function () {
+        const selectedId = $(this).val();
+        const found = availableAgents.find(a => a.id === selectedId);
+        if (found && found.id !== 'council') {
+          $('#cfg-model-custom').val(found.primary_model);
+        }
+      });
+
+      $('#cfg-temperature').on('input', function () {
+        $('#cfg-temp-val').text($(this).val());
+      });
+
+      $('#btn-toggle-key-vis').on('click', function () {
+        const $input = $('#cfg-api-key');
+        const isPass = $input.attr('type') === 'password';
+        $input.attr('type', isPass ? 'text' : 'password');
+        $(this).text(isPass ? 'Hide' : 'Show');
+      });
+
+      // Test Worker `/health` & Sync `/v1/models`
+      $('#btn-sync-worker').on('click', async function () {
+        const rawUrl = $('#cfg-worker-url').val().trim().replace(/\/+$/, '');
+        const token = $('#cfg-worker-token').val().trim();
+        const $status = $('#worker-sync-status').removeClass('hidden');
+
+        if (!rawUrl) {
+          $status.text('⚠️ Please enter your Worker URL first (e.g. https://nexus-ai-worker.xxx.workers.dev)');
+          return;
+        }
+
+        $status.text('⏳ Probing /health and syncing /v1/models...');
+        const headers = token ? { 'x-proxy-token': token } : {};
+
+        try {
+          const [healthRes, modelsRes] = await Promise.all([
+            fetch(`${rawUrl}/health`, { headers }),
+            fetch(`${rawUrl}/v1/models`, { headers })
+          ]);
+
+          if (!healthRes.ok) throw new Error(`/health returned HTTP ${healthRes.status}`);
+          const healthJson = await healthRes.json();
+
+          if (modelsRes.ok) {
+            const modelsJson = await modelsRes.json();
+            if (Array.isArray(modelsJson.data) && modelsJson.data.length > 0) {
+              const synced = modelsJson.data.map(m => ({
+                id: m.id,
+                shortLabel: m.label.split('(')[0].trim(),
+                label: m.label,
+                primary_model: m.primary_model,
+                badge: m.supports_reasoning ? 'Reasoning' : 'Free',
+                desc: `Fallbacks: ${(m.fallbacks || []).length}`
+              }));
+              availableAgents = [
+                ...synced,
+                DEFAULT_AGENTS.find(a => a.id === 'council')
+              ];
+              renderAgentSwitcherList();
+            }
+          }
+
+          const keyOk = healthJson.keysConfigured?.openrouter ? 'OPENROUTER_API_KEY ✓' : 'OPENROUTER_API_KEY missing!';
+          $status.text(`✅ Connected! Default: ${healthJson.defaultAgent} | ${keyOk}`);
+          showToast('Worker synced successfully');
+        } catch (err) {
+          $status.text(`❌ Sync failed: ${err.message}`);
+        }
+      });
+
+      $('#btn-save-config').on('click', function () {
+        const activeTabMode = $('.conn-tab.bg-blue-600').data('mode') || 'demo';
+        config.connectionMode = activeTabMode;
+        config.workerUrl = $('#cfg-worker-url').val().trim().replace(/\/+$/, '');
+        config.workerToken = $('#cfg-worker-token').val().trim();
+        config.apiKey = $('#cfg-api-key').val().trim();
+        config.agentId = $('#cfg-agent-select').val() || 'deepseek-r1';
+        config.model = $('#cfg-model-custom').val().trim() || DEFAULT_CONFIG.model;
+        config.temperature = parseFloat($('#cfg-temperature').val()) || 0.6;
+        config.autoCollapseThink = $('#cfg-autocollapse-think').is(':checked');
+        config.systemPrompt = $('#cfg-system-prompt').val().trim();
+
+        saveConfig();
+        closeConfigModal();
+        showToast('Configuration saved');
+      });
+
+      $('#btn-reset-config').on('click', function () {
+        config = { ...DEFAULT_CONFIG };
+        availableAgents = [...DEFAULT_AGENTS];
+        saveConfig();
+        showToast('Reset to defaults');
+      });
+
+      // Output Target Selector (H5 Page / Static Page / WebApp)
+      $('.target-mode-btn').on('click', function () {
+        const chosen = $(this).data('target');
+        if (BUILD_TARGETS[chosen]) {
+          config.buildTarget = chosen;
+          saveConfig();
+          showToast(`Target: ${BUILD_TARGETS[chosen].label}`);
+        }
+      });
+
+      $('#pill-build-target').on('click', function () {
+        const order = ['h5', 'static', 'webapp'];
+        const nextIdx = (order.indexOf(config.buildTarget) + 1) % order.length;
+        config.buildTarget = order[nextIdx];
+        saveConfig();
+        showToast(`Output Target: ${BUILD_TARGETS[config.buildTarget].label}`);
+      });
+
+      // Agent SKILL.md Toggle & Editor Modal
+      $('#toggle-skill-md').on('change', function () {
+        config.skillEnabled = $(this).is(':checked');
+        saveConfig();
+        showToast(config.skillEnabled ? 'Agent SKILL.md Enabled' : 'Agent SKILL.md Disabled');
+      });
+
+      $('#menu-edit-skill').on('click', function () {
+        $('#plus-popup-menu').addClass('hidden');
+        $('#plus-icon-svg').removeClass('rotate-45');
+        syncConfigUI();
+        $('#skill-modal-backdrop').removeClass('hidden');
+      });
+
+      $('#btn-close-skill').on('click', function () {
+        $('#skill-modal-backdrop').addClass('hidden');
+      });
+
+      $('#skill-modal-backdrop').on('click', function (e) {
+        if (e.target === this) $('#skill-modal-backdrop').addClass('hidden');
+      });
+
+      $('#btn-reset-skill').on('click', function () {
+        $('#skill-md-editor').val(DEFAULT_SKILL_MD);
+        showToast('Loaded default SKILL.md');
+      });
+
+      $('#btn-save-skill').on('click', function () {
+        config.skillEnabled = $('#modal-toggle-skill-md').is(':checked');
+        config.skillMd = $('#skill-md-editor').val().trim() || DEFAULT_SKILL_MD;
+        saveConfig();
+        $('#skill-modal-backdrop').addClass('hidden');
+        showToast('Saved Agent SKILL.md');
+      });
+
+      // `+` Floating Popup Menu Toggle
+      $('#btn-plus-toggle').on('click', function (e) {
+        e.stopPropagation();
+        $('#agent-popup-menu').addClass('hidden');
+        updateStorageBadges();
+        const $menu = $('#plus-popup-menu');
+        const isHidden = $menu.hasClass('hidden');
+        $menu.toggleClass('hidden', !isHidden);
+        $('#plus-icon-svg').toggleClass('rotate-45', isHidden);
+      });
+
+      // Agent Switcher Pill Toggle
+      $('#pill-agent-select').on('click', function (e) {
+        e.stopPropagation();
+        $('#plus-popup-menu').addClass('hidden');
+        $('#plus-icon-svg').removeClass('rotate-45');
+        renderAgentSwitcherList();
+        $('#agent-popup-menu').toggleClass('hidden');
+      });
+
+      // Council Mode Shortcut from `+` Menu
+      $('#menu-trigger-council').on('click', function () {
+        config.agentId = 'council';
+        saveConfig();
+        $('#plus-popup-menu').addClass('hidden');
+        $('#plus-icon-svg').removeClass('rotate-45');
+        showToast('Council Mode (DeepSeek R1 + Kimi) active');
+      });
+
+      $(document).on('click', function (e) {
+        if (!$(e.target).closest('#plus-popup-menu, #btn-plus-toggle').length) {
+          $('#plus-popup-menu').addClass('hidden');
+          $('#plus-icon-svg').removeClass('rotate-45');
+        }
+        if (!$(e.target).closest('#agent-popup-menu, #pill-agent-select').length) {
+          $('#agent-popup-menu').addClass('hidden');
+        }
+      });
+
+      // Think & Search Pill Toggles
+      $('#pill-think').on('click', function () {
+        uiState.thinkEnabled = !uiState.thinkEnabled;
+        $(this).toggleClass('active', uiState.thinkEnabled);
+        showToast(uiState.thinkEnabled ? 'DeepThink Reasoning ON' : 'DeepThink Reasoning OFF');
+      });
+
+      $('#pill-search').on('click', function () {
+        uiState.searchEnabled = !uiState.searchEnabled;
+        $(this).toggleClass('active', uiState.searchEnabled);
+        showToast(uiState.searchEnabled ? 'Web Search Context ON' : 'Web Search Context OFF');
+      });
+
+      // File Attachment Handler
+      $('#menu-attach-file').on('click', function () {
+        $('#plus-popup-menu').addClass('hidden');
+        $('#plus-icon-svg').removeClass('rotate-45');
+        $('#hidden-file-input').click();
+      });
+
+      $('#hidden-file-input').on('change', function (e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (evt) {
+          uiState.attachedFile = {
+            name: file.name,
+            content: evt.target.result.slice(0, 24000)
+          };
+          $('#composer-status-strip').removeClass('hidden');
+          $('#composer-status-text').text(`Attached: ${file.name} (${Math.round(file.size / 1024)} KB)`);
+          $('#btn-clear-attachment').removeClass('hidden');
+          showToast(`Loaded ${file.name}`);
+        };
+        reader.readAsText(file);
+        $(this).val('');
+      });
+
+      $('#btn-clear-attachment').on('click', function () {
+        uiState.attachedFile = null;
+        $('#composer-status-strip').addClass('hidden');
+        $(this).addClass('hidden');
+      });
+
+      // Voice Dictation (Web Speech API)
+      $('#btn-voice-input').on('click', function () {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognition) {
+          showToast('Speech recognition not supported in this browser');
+          return;
+        }
+        const recognition = new SpeechRecognition();
+        recognition.lang = 'en-US';
+        recognition.interimResults = false;
+
+        const $btn = $(this);
+        $btn.addClass('border-red-500 text-red-400 animate-pulse');
+        showToast('Listening... Speak now');
+
+        recognition.onresult = function (event) {
+          const transcript = event.results[0][0].transcript;
+          const $input = $('#chat-input');
+          $input.val(($input.val() + ' ' + transcript).trim()).trigger('input');
+        };
+        recognition.onerror = function () {
+          showToast('Voice capture stopped');
+        };
+        recognition.onend = function () {
+          $btn.removeClass('border-red-500 text-red-400 animate-pulse');
+        };
+        recognition.start();
+      });
+
+      // Clear, Repair & Export Storage Handlers
+      function clearConversation() {
+        messages = [];
+        saveChat();
+        $('#chat-messages-wrapper').find('.msg-row').remove();
+        $('#welcome-screen').removeClass('hidden');
+        $('#plus-popup-menu').addClass('hidden');
+        $('#plus-icon-svg').removeClass('rotate-45');
+      }
+
+      function exportMarkdownTranscript() {
+        if (!messages.length) {
+          showToast('No messages to export');
+          return;
+        }
+        const md = messages.map(m => {
+          const header = m.role === 'user' ? '## User' : `## Assistant (${config.model})`;
+          const thinkPart = m.thinking ? `\n<details><summary>Thinking Trace</summary>\n\n${m.thinking}\n</details>\n\n` : '\n';
+          return `${header}${thinkPart}${m.content}\n`;
+        }).join('\n---\n\n');
+
+        const blob = new Blob([md], { type: 'text/markdown' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `nexus-chat-${Date.now()}.md`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Exported Markdown transcript');
+      }
+
+      $('#menu-clear-chat, #btn-new-chat').on('click', function () {
+        if (uiState.isStreaming && uiState.abortController) {
+          uiState.abortController.abort();
+        }
+        clearConversation();
+        showToast('Started fresh session');
+      });
+
+      $('#menu-open-storage').on('click', function () {
+        $('#plus-popup-menu').addClass('hidden');
+        $('#plus-icon-svg').removeClass('rotate-45');
+        updateStorageBadges();
+        $('#storage-modal-backdrop').removeClass('hidden');
+      });
+
+      $('#btn-close-storage').on('click', function () {
+        $('#storage-modal-backdrop').addClass('hidden');
+      });
+
+      $('#storage-modal-backdrop').on('click', function (e) {
+        if (e.target === this) $('#storage-modal-backdrop').addClass('hidden');
+      });
+
+      $('#btn-repair-storage').on('click', function () {
+        // Sanitize config & messages, strip heavy apiContent duplicates, and re-persist cleanly
+        config = { ...DEFAULT_CONFIG, ...config };
+        messages = (Array.isArray(messages) ? messages : [])
+          .filter(m => m && m.role && typeof m.content === 'string')
+          .map(m => ({
+            role: m.role,
+            content: m.content,
+            thinking: m.thinking || '',
+            fileName: m.fileName || null
+          }));
+        saveConfig();
+        saveChat();
+        updateStorageBadges();
+        showToast('Storage repaired & compacted');
+      });
+
+      $('#btn-export-md-modal').on('click', exportMarkdownTranscript);
+
+      $('#btn-export-json').on('click', function () {
+        const backup = {
+          exportedAt: new Date().toISOString(),
+          config: { ...config, apiKey: '', workerToken: '' },
+          messages
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `nexus-backup-${Date.now()}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Downloaded JSON backup');
+      });
+
+      $('#btn-purge-storage').on('click', function () {
+        localStorage.removeItem(STORAGE_KEY_CFG);
+        localStorage.removeItem(STORAGE_KEY_CHAT);
+        config = { ...DEFAULT_CONFIG };
+        clearConversation();
+        saveConfig();
+        updateStorageBadges();
+        $('#storage-modal-backdrop').addClass('hidden');
+        showToast('All localStorage purged & reset');
+      });
+
+      // ==========================================
+      // 3. MARKDOWN & CODE BLOCK RENDERER
+      // ==========================================
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function renderMarkdown(rawText) {
+        if (!rawText) return '';
+        const codeBlocks = [];
+        // Extract fenced code blocks first so inline formatting doesn't corrupt code
+        let text = rawText.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          const language = lang || 'code';
+          codeBlocks.push(`
+            <div class="my-3 rounded-xl overflow-hidden border border-[#2a2e38] bg-[#111317]">
+              <div class="flex items-center justify-between px-3.5 py-1.5 bg-[#181b21] border-b border-[#262a34] text-[11px] text-gray-400">
+                <span class="font-mono uppercase tracking-wider">${escapeHtml(language)}</span>
+                <button type="button" class="copy-code-btn flex items-center gap-1 text-gray-400 hover:text-white transition-colors px-1.5 py-0.5 rounded">
+                  <span>Copy</span>
+                </button>
+              </div>
+              <pre class="p-3.5 overflow-x-auto text-xs font-mono leading-relaxed text-gray-200"><code>${escapeHtml(code.trimEnd())}</code></pre>
+            </div>
+          `);
+          return `@@CODEBLOCK_${idx}@@`;
+        });
+
+        // Handle unclosed streaming code block smoothly
+        text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*)$/g, (_, lang, code) => {
+          const idx = codeBlocks.length;
+          const language = lang || 'streaming';
+          codeBlocks.push(`
+            <div class="my-3 rounded-xl overflow-hidden border border-blue-500/30 bg-[#111317]">
+              <div class="flex items-center justify-between px-3.5 py-1.5 bg-[#181b21] border-b border-[#262a34] text-[11px] text-blue-400">
+                <span class="font-mono uppercase tracking-wider">${escapeHtml(language)} • writing</span>
+              </div>
+              <pre class="p-3.5 overflow-x-auto text-xs font-mono leading-relaxed text-gray-200"><code>${escapeHtml(code)}</code></pre>
+            </div>
+          `);
+          return `@@CODEBLOCK_${idx}@@`;
+        });
+
+        text = escapeHtml(text);
+
+        // Inline code
+        text = text.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+        // Bold & Italic
+        text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        text = text.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+        // Headings
+        text = text.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+        text = text.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+        text = text.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+        // Bullet lists
+        text = text.replace(/^\s*[-*]\s+(.+)$/gm, '<li>$1</li>');
+        text = text.replace(/(<li>.*<\/li>\n?)+/g, match => `<ul>${match}</ul>`);
+
+        // Paragraphs
+        const paragraphs = text.split(/\n{2,}/).map(p => {
+          p = p.trim();
+          if (!p) return '';
+          if (p.startsWith('@@CODEBLOCK_') || p.startsWith('<h') || p.startsWith('<ul')) return p;
+          return `<p>${p.replace(/\n/g, '<br>')}</p>`;
+        });
+
+        let html = paragraphs.join('');
+        codeBlocks.forEach((block, idx) => {
+          html = html.replace(`@@CODEBLOCK_${idx}@@`, block);
+        });
+        return html;
+      }
+
+      // Copy Code Button Handler (using execCommand fallback for iframe compatibility)
+      $(document).on('click', '.copy-code-btn', function () {
+        const $btn = $(this);
+        const codeText = $btn.closest('div').next('pre').find('code').text();
+        const $temp = $('<textarea>').val(codeText).css({ position: 'fixed', opacity: 0 }).appendTo('body');
+        $temp[0].select();
+        document.execCommand('copy');
+        $temp.remove();
+
+        $btn.find('span').text('Copied!');
+        $btn.addClass('text-emerald-400');
+        setTimeout(() => {
+          $btn.find('span').text('Copy');
+          $btn.removeClass('text-emerald-400');
+        }, 1800);
+      });
+
+      // ==========================================
+      // 4. THINKING PATTERN COLUMN WITH AUTO-SCROLL
+      // ==========================================
+      function createAssistantMessageCard(msgId, initialThinking = '', initialContent = '', isLive = true, metaLabel = '') {
+        const hasThinking = initialThinking.length > 0 || (isLive && uiState.thinkEnabled && config.agentId !== 'council');
+        const $card = $(`
+          <div id="${msgId}" class="msg-row flex flex-col gap-2 w-full">
+            <!-- THINKING PATTERN ACCORDION (Replicates Screenshot 1) -->
+            <div class="thinking-wrapper ${hasThinking ? '' : 'hidden'}">
+              <div class="flex items-center justify-between gap-2">
+                <button type="button" class="thinking-toggle-btn inline-flex items-center gap-1.5 text-xs font-medium text-gray-400 hover:text-gray-200 py-1 transition-colors select-none">
+                  <span class="thinking-status-dot w-1.5 h-1.5 rounded-full bg-blue-400 ${isLive ? 'thinking-dot' : 'hidden'}"></span>
+                  <span class="thinking-label">${isLive ? 'Thinking' : 'Thought Process'}</span>
+                  <svg class="thinking-chevron w-3.5 h-3.5 text-gray-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4" />
+                  </svg>
+                </button>
+                <span class="msg-model-badge text-[10px] font-mono text-gray-500 truncate">${escapeHtml(metaLabel)}</span>
+              </div>
+
+              <!-- Collapsible Left-Bordered Auto-Scrolling Reasoning Column -->
+              <div class="thinking-body relative mt-1 pl-3.5 border-l-2 border-[#2c303a]">
+                <div class="thinking-scroll-box thinking-fade-mask max-h-44 overflow-y-auto pr-2 py-2 text-xs font-mono leading-relaxed text-gray-400 whitespace-pre-wrap break-words" data-autoscroll="true">${escapeHtml(initialThinking)}</div>
+                
+                <!-- Jump to bottom pill (appears only if user scrolls up manually while streaming) -->
+                <button type="button" class="thinking-jump-btn hidden absolute bottom-2 right-3 px-2.5 py-1 rounded-full bg-[#232732] border border-[#383e4d] text-[10px] font-medium text-blue-300 shadow-lg hover:bg-[#2c313f]">
+                  ↓ Resume auto-scroll
+                </button>
+              </div>
+            </div>
+
+            <!-- MAIN ASSISTANT RESPONSE -->
+            <div class="assistant-content prose-content text-[15px] text-gray-100 leading-relaxed">
+              ${renderMarkdown(initialContent)}
+            </div>
+          </div>
+        `);
+
+        // Toggle Thinking Accordion
+        $card.find('.thinking-toggle-btn').on('click', function () {
+          const $body = $card.find('.thinking-body');
+          $body.slideToggle(160);
+          $card.find('.thinking-chevron').toggleClass('rotate-180');
+        });
+
+        // Smart User-Scroll Override Detection inside Thinking Column
+        const $scrollBox = $card.find('.thinking-scroll-box');
+        const $jumpBtn = $card.find('.thinking-jump-btn');
+
+        $scrollBox.on('scroll', function () {
+          const el = this;
+          const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 28;
+          if (isNearBottom) {
+            $scrollBox.attr('data-autoscroll', 'true');
+            $jumpBtn.addClass('hidden');
+          } else {
+            $scrollBox.attr('data-autoscroll', 'false');
+            $jumpBtn.removeClass('hidden');
+          }
+        });
+
+        $jumpBtn.on('click', function () {
+          const el = $scrollBox[0];
+          $scrollBox.attr('data-autoscroll', 'true');
+          $jumpBtn.addClass('hidden');
+          el.scrollTop = el.scrollHeight;
+        });
+
+        return $card;
+      }
+
+      function appendThinkingToken($msgCard, fullThinkingText) {
+        const $wrapper = $msgCard.find('.thinking-wrapper');
+        if ($wrapper.hasClass('hidden')) {
+          $wrapper.removeClass('hidden');
+        }
+        const $scrollBox = $msgCard.find('.thinking-scroll-box');
+        $scrollBox.text(fullThinkingText);
+
+        // Auto-scroll Thinking Pattern Column smoothly to bottom if locked
+        if ($scrollBox.attr('data-autoscroll') === 'true') {
+          const el = $scrollBox[0];
+          el.scrollTop = el.scrollHeight;
+        }
+      }
+
+      function scrollMainChatToBottom() {
+        const container = document.getElementById('chat-scroll-container');
+        container.scrollTop = container.scrollHeight;
+      }
+
+      function appendUserBubble(text, fileName) {
+        $('#welcome-screen').addClass('hidden');
+        const fileBadge = fileName
+          ? `<div class="mb-1.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-950/60 border border-blue-500/30 text-[11px] text-blue-300 font-mono">📎 ${escapeHtml(fileName)}</div><br>`
+          : '';
+        const $row = $(`
+          <div class="msg-row flex justify-end w-full">
+            <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-[#232731] border border-[#313644] px-4 py-2.5 text-[15px] text-gray-100 leading-relaxed shadow-sm">
+              ${fileBadge}${escapeHtml(text).replace(/\n/g, '<br>')}
+            </div>
+          </div>
+        `);
+        $('#chat-messages-wrapper').append($row);
+        scrollMainChatToBottom();
+      }
+
+      function renderStoredHistory() {
+        if (!messages.length) return;
+        $('#welcome-screen').addClass('hidden');
+        messages.forEach((m, idx) => {
+          if (m.role === 'user') {
+            appendUserBubble(m.content, m.fileName);
+          } else if (m.role === 'assistant') {
+            const $card = createAssistantMessageCard(`hist-${idx}`, m.thinking || '', m.content || '', false);
+            $('#chat-messages-wrapper').append($card);
+          }
+        });
+        scrollMainChatToBottom();
+      }
+
+      // ==========================================
+      // 5. WORKER PROXY, OPENROUTER & DEMO STREAMING
+      // ==========================================
+      function setStreamingUI(active, statusText = 'Agent is reasoning & streaming... You can queue instructions while I work...') {
+        uiState.isStreaming = active;
+        const $composer = $('#composer-container');
+        const $btn = $('#btn-send-stop');
+
+        if (active) {
+          $composer.addClass('is-streaming');
+          $('#composer-status-strip').removeClass('hidden');
+          $('#composer-status-text').text(statusText);
+          $('#icon-send').addClass('hidden');
+          $('#stop-pill-content').removeClass('hidden');
+          $btn.removeClass('bg-blue-600 hover:bg-blue-500').addClass('bg-red-700 hover:bg-red-600');
+        } else {
+          $composer.removeClass('is-streaming');
+          if (!uiState.attachedFile) {
+            $('#composer-status-strip').addClass('hidden');
+          } else {
+            $('#composer-status-text').text(`Attached: ${uiState.attachedFile.name}`);
+          }
+          $('#stop-pill-content').addClass('hidden');
+          $('#icon-send').removeClass('hidden');
+          $btn.removeClass('bg-red-700 hover:bg-red-600').addClass('bg-blue-600 hover:bg-blue-500');
+        }
+      }
+
+      function renderCouncilCardHtml(firstMsg, secondMsg) {
+        const dsText = typeof firstMsg === 'string' ? firstMsg : (firstMsg?.content || JSON.stringify(firstMsg, null, 2));
+        const kimiText = typeof secondMsg === 'string' ? secondMsg : (secondMsg?.content || JSON.stringify(secondMsg, null, 2));
+        return `
+          <div class="space-y-3 my-1">
+            <div class="flex items-center gap-2 text-xs font-semibold text-amber-300">
+              <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30">Multi-Agent Council</span>
+              <span class="text-gray-400 font-normal">Parallel Synthesis</span>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-[#14171d] border border-blue-500/30 p-3.5">
+                <div class="text-xs font-mono font-semibold text-blue-400 mb-2 flex items-center justify-between">
+                  <span>1. DeepSeek R1 (Reasoner)</span>
+                  <span class="text-[10px] text-gray-500">:free</span>
+                </div>
+                <div class="prose-content text-xs sm:text-[13px] text-gray-200">${renderMarkdown(dsText)}</div>
+              </div>
+              <div class="rounded-2xl bg-[#14171d] border border-purple-500/30 p-3.5">
+                <div class="text-xs font-mono font-semibold text-purple-400 mb-2 flex items-center justify-between">
+                  <span>2. Kimi Analyst (Synthesis)</span>
+                  <span class="text-[10px] text-gray-500">:free</span>
+                </div>
+                <div class="prose-content text-xs sm:text-[13px] text-gray-200">${renderMarkdown(kimiText)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // Simulated Reasoning + Response Streamer (Demo Mode)
+      async function runSimulatedStream(userPrompt, $msgCard, signal) {
+        const targetObj = BUILD_TARGETS[config.buildTarget] || BUILD_TARGETS.h5;
+        if (config.agentId === 'council') {
+          await new Promise(r => setTimeout(r, 650));
+          if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+          const dsResp = `**Architectural Breakdown (${targetObj.label}):**\n- Use Cloudflare Worker ` + "`TransformStream`" + ` or ` + "`ReadableStream`" + ` to forward SSE chunks with zero memory buffering.\n- Set ` + "`Cache-Control: no-cache, no-transform`" + ` so edge proxies do not batch tokens.`;
+          const kimiResp = `**Practical Trade-offs (${config.skillEnabled ? 'SKILL.md Active' : 'Standard'}):**\n- **Cloudflare Workers**: Instant global cold-start (<5ms), native ` + "`fetch`" + ` streaming, ideal for OpenRouter edge proxying.\n- **Node.js**: Better when maintaining persistent WebSocket pools or local Redis rate-limit state.`;
+          const html = renderCouncilCardHtml(dsResp, kimiResp);
+          $msgCard.find('.assistant-content').html(html);
+          return {
+            thinking: '',
+            content: `### DeepSeek R1\n${dsResp}\n\n### Kimi Analyst\n${kimiResp}`
+          };
+        }
+
+        const activeAgent = getActiveAgentObj();
+        const simulatedThinking = [
+          `1. Agent [${activeAgent.id}] | Target: ${targetObj.label} | SKILL.md: ${config.skillEnabled ? 'ON' : 'OFF'}\n`,
+          `2. Cascade target: ${config.model} | DeepThink=${uiState.thinkEnabled} | WebSearch=${uiState.searchEnabled}\n`,
+          `3. Evaluating fault-tolerance & upstream retry boundaries:\n`,
+          `   - Check first.ok before returning 200 payload\n`,
+          `   - On primary failure, invoke secondary fallback and inspect second.status\n`,
+          `   - Return structured JSON telemetry { error, first: first.data, second: second.data }\n`,
+          `4. Formatting clean runnable ${targetObj.label} implementation...`
+        ].join('');
+
+        const simulatedAnswer = `Here is the fault-tolerant dual-call fallback pattern running under **${activeAgent.label}** (${targetObj.label} mode):\n\n\`\`\`javascript\nasync function runWithFallback(primaryCall, secondaryCall) {\n  const first = await primaryCall();\n  if (first.ok) {\n    return Response.json(first.data, { status: 200 });\n  }\n\n  const second = await secondaryCall();\n  if (second.ok) {\n    return Response.json(second.data, { status: second.status });\n  }\n\n  return Response.json({\n    error: 'Second call failed',\n    first: first.data,\n    second: second.data,\n  }, { status: second.status });\n}\n\`\`\`\n\n### Active Context\n- **Build Target**: ${targetObj.label}\n- **Agent SKILL.md**: ${config.skillEnabled ? 'Injected into system context' : 'Disabled'}`;
+
+        let accThink = '';
+        let accContent = '';
+
+        if (uiState.thinkEnabled) {
+          const thinkChunks = simulatedThinking.match(/.{1,6}/g) || [];
+          for (const chunk of thinkChunks) {
+            if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            accThink += chunk;
+            appendThinkingToken($msgCard, accThink);
+            await new Promise(r => setTimeout(r, 20));
+          }
+        }
+
+        const answerChunks = simulatedAnswer.match(/.{1,9}/g) || [];
+        for (const chunk of answerChunks) {
+          if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
+          accContent += chunk;
+          $msgCard.find('.assistant-content').html(renderMarkdown(accContent));
+          scrollMainChatToBottom();
+          await new Promise(r => setTimeout(r, 16));
+        }
+
+        return { thinking: accThink, content: accContent };
+      }
+
+      // Live Stream via Cloudflare `worker.js` OR Direct OpenRouter
+      async function runLiveBackendStream(apiMessages, rawUserPrompt, $msgCard, signal) {
+        const isWorker = config.connectionMode === 'worker';
+        if (isWorker && !config.workerUrl) {
+          throw new Error('Worker URL is empty. Open Config -> Worker Proxy and enter your workers.dev URL.');
+        }
+        if (!isWorker && !config.apiKey) {
+          throw new Error('OpenRouter API Key is missing. Open Config -> Direct OpenRouter to add it.');
+        }
+
+        const effectiveSystem = buildEffectiveSystemPrompt();
+
+        // Handle Multi-Agent Council via Worker `/v1/council`
+        if (isWorker && config.agentId === 'council') {
+          const headers = { 'Content-Type': 'application/json' };
+          if (config.workerToken) headers['x-proxy-token'] = config.workerToken;
+
+          const councilPrompt = effectiveSystem
+            ? `${effectiveSystem}\n\nUser Request:\n${rawUserPrompt}`
+            : rawUserPrompt;
+
+          const res = await fetch(`${config.workerUrl}/v1/council`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ prompt: councilPrompt }),
+            signal
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.error || `Council failed with HTTP ${res.status}`);
+          }
+          $msgCard.find('.assistant-content').html(renderCouncilCardHtml(data.first, data.second));
+          return {
+            thinking: '',
+            content: `### DeepSeek R1\n${data.first?.content || ''}\n\n### Kimi Analyst\n${data.second?.content || ''}`
+          };
+        }
+
+        const endpoint = isWorker
+          ? `${config.workerUrl}/v1/chat/completions`
+          : 'https://openrouter.ai/api/v1/chat/completions';
+
+        const headers = { 'Content-Type': 'application/json' };
+        if (isWorker) {
+          if (config.workerToken) headers['x-proxy-token'] = config.workerToken;
+        } else {
+          headers['Authorization'] = `Bearer ${config.apiKey}`;
+          headers['HTTP-Referer'] = window.location.origin || 'https://nexus-chat.local';
+          headers['X-Title'] = 'NexusAI Personal H5 Client';
+        }
+
+        const payload = isWorker
+          ? {
+              agent: config.agentId,
+              model: config.model,
+              messages: apiMessages,
+              stream: true,
+              think: uiState.thinkEnabled,
+              webSearch: uiState.searchEnabled,
+              temperature: config.temperature,
+              systemPrompt: effectiveSystem || undefined
+            }
+          : {
+              model: config.model,
+              messages: apiMessages,
+              stream: true,
+              temperature: config.temperature,
+              include_reasoning: uiState.thinkEnabled
+            };
+
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(payload),
+          signal
+        });
+
+        if (!response.ok) {
+          let errDetail = `HTTP ${response.status}`;
+          try {
+            const errJson = await response.json();
+            errDetail = errJson?.error?.message || errJson?.error || errDetail;
+          } catch (_) {}
+          throw new Error(errDetail);
+        }
+
+        const usedModelHeader = response.headers.get('X-Used-Model');
+        if (usedModelHeader) {
+          $msgCard.find('.msg-model-badge').text(usedModelHeader);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+        let accThinking = '';
+        let accContent = '';
+        let insideThinkTag = false;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || !trimmed.startsWith('data: ')) continue;
+            const dataStr = trimmed.slice(6);
+            if (dataStr === '[DONE]') continue;
+
+            try {
+              const json = JSON.parse(dataStr);
+
+              // Worker metadata chunk
+              if (json.type === 'meta' && json.usedModel) {
+                $msgCard.find('.msg-model-badge').text(`${json.agentId} • ${json.usedModel}`);
+                continue;
+              }
+
+              const delta = json.choices?.[0]?.delta;
+              if (!delta) continue;
+
+              const reasoningDelta = delta.reasoning_content || delta.reasoning || '';
+              if (reasoningDelta) {
+                accThinking += reasoningDelta;
+                appendThinkingToken($msgCard, accThinking);
+              }
+
+              let contentDelta = delta.content || '';
+              if (contentDelta) {
+                if (contentDelta.includes('<think>')) {
+                  insideThinkTag = true;
+                  contentDelta = contentDelta.replace('<think>', '');
+                }
+                if (contentDelta.includes('</think>')) {
+                  const parts = contentDelta.split('</think>');
+                  accThinking += parts[0];
+                  appendThinkingToken($msgCard, accThinking);
+                  insideThinkTag = false;
+                  contentDelta = parts.slice(1).join('');
+                }
+
+                if (insideThinkTag) {
+                  accThinking += contentDelta;
+                  appendThinkingToken($msgCard, accThinking);
+                } else if (contentDelta) {
+                  accContent += contentDelta;
+                  $msgCard.find('.assistant-content').html(renderMarkdown(accContent));
+                  scrollMainChatToBottom();
+                }
+              }
+            } catch (_) {}
+          }
+        }
+
+        return { thinking: accThinking, content: accContent };
+      }
+
+      function buildEffectiveSystemPrompt() {
+        const parts = [];
+        const targetObj = BUILD_TARGETS[config.buildTarget] || BUILD_TARGETS.h5;
+        parts.push(targetObj.instruction);
+        if (config.skillEnabled && config.skillMd) {
+          parts.push(`--- ACTIVE AGENT SKILL.MD ---\n${config.skillMd}`);
+        }
+        if (config.systemPrompt) {
+          parts.push(config.systemPrompt);
+        }
+        return parts.join('\n\n');
+      }
+
+      async function handleSendMessage(overrideText = null, overrideAgentId = null) {
+        if (uiState.isStreaming) {
+          if (uiState.abortController) {
+            uiState.abortController.abort();
+          }
+          return;
+        }
+
+        if (overrideAgentId) {
+          config.agentId = overrideAgentId;
+          saveConfig();
+        }
+
+        const $input = $('#chat-input');
+        const rawText = overrideText !== null ? overrideText : $input.val().trim();
+        if (!rawText && !uiState.attachedFile) return;
+
+        const fileAttachment = uiState.attachedFile;
+        const userDisplayText = rawText || `Analyze attached file: ${fileAttachment.name}`;
+
+        $input.val('').css('height', 'auto');
+        uiState.attachedFile = null;
+        $('#btn-clear-attachment').addClass('hidden');
+
+        appendUserBubble(userDisplayText, fileAttachment?.name);
+
+        const fullPromptForApi = fileAttachment
+          ? `${userDisplayText}\n\n--- Attached File: ${fileAttachment.name} ---\n\`\`\`\n${fileAttachment.content}\n\`\`\``
+          : userDisplayText;
+
+        messages.push({
+          role: 'user',
+          content: userDisplayText,
+          apiContent: fullPromptForApi,
+          fileName: fileAttachment?.name || null
+        });
+        saveChat();
+
+        const activeAgent = getActiveAgentObj();
+        const msgId = `msg-${Date.now()}`;
+        const $assistantCard = createAssistantMessageCard(
+          msgId,
+          '',
+          '',
+          true,
+          `${activeAgent.shortLabel}`
+        );
+        $('#chat-messages-wrapper').append($assistantCard);
+        scrollMainChatToBottom();
+
+        const startTime = performance.now();
+        uiState.abortController = new AbortController();
+        const useDemo = config.connectionMode === 'demo';
+
+        setStreamingUI(
+          true,
+          useDemo
+            ? `${activeAgent.shortLabel} is reasoning in Demo Mode...`
+            : `${activeAgent.shortLabel} is streaming via ${config.connectionMode === 'worker' ? 'Worker Edge' : 'OpenRouter'}...`
+        );
+
+        try {
+          let result = { thinking: '', content: '' };
+
+          if (useDemo) {
+            result = await runSimulatedStream(fullPromptForApi, $assistantCard, uiState.abortController.signal);
+          } else {
+            const apiHistory = [];
+            const effectiveSystem = buildEffectiveSystemPrompt();
+            if (effectiveSystem) {
+              apiHistory.push({ role: 'system', content: effectiveSystem });
+            }
+            messages.slice(-12).forEach(m => {
+              apiHistory.push({
+                role: m.role,
+                content: m.apiContent || m.content
+              });
+            });
+
+            result = await runLiveBackendStream(apiHistory, fullPromptForApi, $assistantCard, uiState.abortController.signal);
+          }
+
+          const elapsedSec = ((performance.now() - startTime) / 1000).toFixed(1);
+          $assistantCard.find('.thinking-status-dot').addClass('hidden').removeClass('thinking-dot');
+          $assistantCard.find('.thinking-label').text(result.thinking ? `Thought for ${elapsedSec}s` : 'Thinking');
+
+          if (!result.thinking) {
+            $assistantCard.find('.thinking-wrapper').addClass('hidden');
+          } else if (config.autoCollapseThink) {
+            $assistantCard.find('.thinking-body').slideUp(180);
+          }
+
+          messages.push({
+            role: 'assistant',
+            thinking: result.thinking,
+            content: result.content || '_No response content returned._'
+          });
+          saveChat();
+
+        } catch (err) {
+          $assistantCard.find('.thinking-status-dot').addClass('hidden').removeClass('thinking-dot');
+          if (err.name === 'AbortError') {
+            $assistantCard.find('.thinking-label').text('Thinking (Stopped)');
+            const currentHtml = $assistantCard.find('.assistant-content').html();
+            if (!currentHtml.trim()) {
+              $assistantCard.find('.assistant-content').html('<p class="text-xs text-gray-500 italic">Generation stopped by user.</p>');
+            }
+          } else {
+            $assistantCard.find('.thinking-wrapper').addClass('hidden');
+            $assistantCard.find('.assistant-content').html(`
+              <div class="p-3.5 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 space-y-1.5">
+                <div class="font-semibold text-red-200">Request Failed</div>
+                <div>${escapeHtml(err.message)}</div>
+                <div class="text-[11px] text-gray-400 pt-1">Tip: Open <strong>Config</strong> to verify your Worker URL / OpenRouter key or switch to <strong>Demo Stream</strong>.</div>
+              </div>
+            `);
+          }
+        } finally {
+          setStreamingUI(false);
+          uiState.abortController = null;
+          scrollMainChatToBottom();
+        }
+      }
+
+      // ==========================================
+      // 6. TEXTAREA AUTO-RESIZE & KEYBOARD BINDINGS
+      // ==========================================
+      $('#chat-input').on('input', function () {
+        this.style.height = 'auto';
+        this.style.height = Math.min(this.scrollHeight, 144) + 'px';
+      });
+
+      $('#chat-input').on('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          // On desktop submit with Enter; Shift+Enter inserts newline
+          if (window.innerWidth >= 640) {
+            e.preventDefault();
+            handleSendMessage();
+          }
+        }
+      });
+
+      $('#btn-send-stop').on('click', function () {
+        handleSendMessage();
+      });
+
+      $('.starter-prompt').on('click', function () {
+        const prompt = $(this).data('prompt');
+        const agentOverride = $(this).data('agent') || null;
+        handleSendMessage(prompt, agentOverride);
+      });
+
+      // Initialize App
+      loadState();
+      syncConfigUI();
+      renderStoredHistory();
+    });
+  </script>
+</body>
+</html>
