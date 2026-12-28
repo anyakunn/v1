@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0a0c">
+  <meta name="description" content="Claude terminal browser — real Claude models via OpenRouter, CORS proxy support, virtual filesystem and live web browsing.">
+  <title>Claude // Terminal Browser</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=VT323&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="crt-overlay" aria-hidden="true"></div>
+
+  <div class="workbench" id="appShell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+            <path d="M16 2v28M2 16h28M6.1 6.1l19.8 19.8M25.9 6.1L6.1 25.9" stroke="currentColor" stroke-width="2.4"/>
+            <circle cx="16" cy="16" r="4.2" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>
+          </svg>
+        </span>
+        <div>
+          <div class="brand-name">CLAUDE <span class="brand-slash">//</span> TERMINAL</div>
+          <div class="brand-sub">BROWSER SHELL · OPENROUTER UPLINK</div>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button class="conn-badge" id="connBadge" type="button" title="Connection settings — click to configure">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="connLabel">DIRECT · OPENROUTER</span>
+        </button>
+
+        <div class="model-wrap">
+          <button class="hud-btn model-btn" id="modelBtn" type="button" aria-expanded="false" aria-controls="modelMenu" title="Switch Claude model">
+            <span id="activeModelLabel">anthropic/claude-sonnet-5.6</span>
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="model-menu" id="modelMenu" hidden role="menu" aria-label="Select Claude model"></div>
+        </div>
+
+        <button class="hud-btn" id="helpBtn" type="button" title="Run help command">help</button>
+        <button class="hud-btn toggle-on" id="crtBtn" type="button" aria-pressed="true" title="Toggle CRT scanline overlay">CRT</button>
+        <button class="hud-btn icon-btn" id="settingsBtn" type="button" title="Open settings" aria-label="Open settings">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.34 1.87l.06.06a2 2 0 11-2.83 2.83l-.06-.06A1.7 1.7 0 0015 19.4a1.7 1.7 0 00-1 .6 1.7 1.7 0 00-.4 1.1V21a2 2 0 11-4 0v-.09A1.7 1.7 0 008.5 19.4a1.7 1.7 0 00-1.87.34l-.06.06a2 2 0 11-2.83-2.83l.06-.06A1.7 1.7 0 004.6 15a1.7 1.7 0 00-.6-1 1.7 1.7 0 00-1.1-.4H3a2 2 0 110-4h.09A1.7 1.7 0 004.6 8.5a1.7 1.7 0 00-.34-1.87l-.06-.06a2 2 0 112.83-2.83l.06.06A1.7 1.7 0 009 4.6a1.7 1.7 0 001-.6 1.7 1.7 0 00.4-1.1V3a2 2 0 114 0v.09a1.7 1.7 0 00.6 1.31 1.7 1.7 0 001.87.34l.06-.06a2 2 0 112.83 2.83l-.06.06A1.7 1.7 0 0019.4 9c.14.38.36.72.6 1 .28.25.68.4 1.1.4H21a2 2 0 110 4h-.09a1.7 1.7 0 00-1.51.6z"/></svg>
+        </button>
+        <button class="hud-btn icon-btn" id="sideToggleBtn" type="button" aria-label="Toggle side panel" title="Toggle side panel">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M15 4v16"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main grid -->
+    <main class="stage" id="stage">
+      <section class="terminal-bezel" id="termPanel" aria-label="Terminal window">
+        <span class="corner tl" aria-hidden="true"></span>
+        <span class="corner tr" aria-hidden="true"></span>
+        <span class="corner bl" aria-hidden="true"></span>
+        <span class="corner br" aria-hidden="true"></span>
+
+        <header class="term-titlebar">
+          <div class="win-dots">
+            <button class="dot close" id="winClose" type="button" aria-label="Close session" title="Close session"></button>
+            <button class="dot min" id="winMin" type="button" aria-label="Minimize terminal" title="Minimize terminal"></button>
+            <button class="dot max" id="winMax" type="button" aria-label="Maximize terminal" title="Toggle fullscreen terminal"></button>
+          </div>
+          <div class="term-title" id="termTitle">claude@terminal: ~ — session active</div>
+          <div class="timecode" id="clock">00:00:00</div>
+        </header>
+
+        <div class="term-body" id="termBody">
+          <div class="scrollback" id="output">
+            <pre class="boot-banner" aria-label="CLAUDE TERMINAL ASCII banner">  ____ _        _   _   _ ____  _____
+ / ___| |      / \ | | | |  _ \| ____|
+| |   | |     / _ \| | | | | | |  _|
+| |___| |___ / ___ \ |_| | |_| | |___
+ \____|_____/_/   \_\___/|____/|_____|</pre>
+            <div class="boot-meta">
+              <div><span class="dim">OS</span> claude-terminal-browser v2.0 <span class="dim">· vanilla html/css/js · localStorage VFS</span></div>
+              <div><span class="dim">Uplink</span> <span id="bootUplink">OpenRouter</span> <span class="dim">·</span> <span class="amber" id="bootModel">anthropic/claude-sonnet-5.6</span></div>
+              <div><span class="dim">Tip</span> run <button type="button" class="inline-cmd" data-run="help">help</button>, ask with <button type="button" class="inline-cmd" data-run='ask "Explain what you can do in one sentence."'>ask</button> or prefix <code>? your question</code>. Pipe files: <code>cat README.md | ask summarize this</code></div>
+            </div>
+            <div id="log" role="log" aria-live="polite"></div>
+            <div class="stream-status" id="streamStatus" hidden>
+              <span class="pulse-dot"></span><span id="streamStatusText">connecting to Claude…</span>
+            </div>
+          </div>
+
+          <div class="closed-overlay" id="closedOverlay" hidden>
+            <p>[session closed]</p>
+            <p class="dim">Press Enter or tap reconnect to open a new shell. Files are kept.</p>
+            <button type="button" class="btn-primary" id="reconnectBtn">RECONNECT</button>
+          </div>
+        </div>
+
+        <div class="quick-bar" id="quickChips" aria-label="Quick commands">
+          <button type="button" class="chip" data-cmd='ask "What can you help me build?"'>ask claude</button>
+          <button type="button" class="chip" data-cmd="cat README.md | ask summarize this">cat README.md | ask …</button>
+          <button type="button" class="chip" data-cmd="browse example.com">browse example.com</button>
+          <button type="button" class="chip" data-cmd="tree">tree</button>
+          <button type="button" class="chip" data-cmd="js Array.from({length:5},(_,i)=>i*i)">js sandbox</button>
+          <button type="button" class="chip" data-cmd="status">status</button>
+        </div>
+
+        <form class="prompt-bar" id="promptForm" autocomplete="off">
+          <label for="cmdInput" class="prompt-label" id="promptLabel">claude@terminal:~$</label>
+          <input id="cmdInput" type="text" placeholder="type a command, or ask anything with: ? your question" maxlength="8000" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send">
+          <button type="button" class="stop-btn" id="stopBtn" hidden>STOP</button>
+          <button type="submit" class="run-btn" id="runBtn">RUN <span class="kbd">↵</span></button>
+        </form>
+      </section>
+
+      <!-- Side panel -->
+      <aside class="sidebar" id="sidebar" aria-label="Session tools">
+        <div class="side-tabs" role="tablist">
+          <button type="button" role="tab" class="side-tab active" id="tabFiles" data-tab="files" aria-selected="true" aria-controls="panelFiles">FILES</button>
+          <button type="button" role="tab" class="side-tab" id="tabSession" data-tab="session" aria-selected="false" aria-controls="panelSession">LINK</button>
+          <button type="button" role="tab" class="side-tab" id="tabCmds" data-tab="cmds" aria-selected="false" aria-controls="panelCmds">CMDS</button>
+        </div>
+
+        <div class="side-panel" id="panelFiles" role="tabpanel" aria-labelledby="tabFiles">
+          <div class="panel-head">
+            <span>VIRTUAL FS · LOCALSTORAGE</span>
+            <div class="mini-actions">
+              <button type="button" class="mini-btn" id="newFileBtn" title="New file">+file</button>
+              <button type="button" class="mini-btn" id="newDirBtn" title="New folder">+dir</button>
+            </div>
+          </div>
+          <form class="new-item-bar" id="newItemBar" hidden>
+            <input type="text" id="newItemName" placeholder="name" required maxlength="80">
+            <button type="submit" class="mini-btn">OK</button>
+          </form>
+          <div class="file-tree" id="fileTree"></div>
+        </div>
+
+        <div class="side-panel" id="panelSession" role="tabpanel" aria-labelledby="tabSession" hidden>
+          <div class="panel-head"><span>UPLINK DIAGNOSTICS</span></div>
+          <dl class="kv-list">
+            <div><dt>MODE</dt><dd id="sTransport">OpenRouter Direct</dd></div>
+            <div><dt>MODEL</dt><dd id="sModel" class="break-all">anthropic/claude-sonnet-5.6</dd></div>
+            <div><dt>AUTH</dt><dd id="sAuth">No API key set</dd></div>
+            <div><dt>LAST RTT</dt><dd id="sLatency">—</dd></div>
+            <div><dt>STREAMED</dt><dd id="sChars">0 chars</dd></div>
+            <div><dt>MEMORY</dt><dd id="sTurns">0 turns</dd></div>
+          </dl>
+          <div class="endpoint-box">
+            <span class="dim">ENDPOINT</span>
+            <code id="sEndpoint" class="break-all">https://openrouter.ai/api/v1/chat/completions</code>
+          </div>
+          <div class="side-btn-stack">
+            <button type="button" class="btn-secondary" id="testBtn">Test live connection</button>
+            <button type="button" class="btn-secondary" id="forgetBtn">Forget conversation</button>
+            <button type="button" class="btn-secondary" id="exportBtn">Export terminal log</button>
+          </div>
+        </div>
+
+        <div class="side-panel" id="panelCmds" role="tabpanel" aria-labelledby="tabCmds" hidden>
+          <div class="panel-head"><span>COMMAND INDEX</span></div>
+          <input type="search" id="cmdSearch" class="cmd-search" placeholder="filter commands…" aria-label="Filter commands">
+          <div class="cmd-list" id="cmdList"></div>
+        </div>
+      </aside>
+    </main>
+
+    <footer class="statusbar">
+      <div class="status-left">
+        <span class="status-led"></span>
+        <span id="footStatus">READY</span>
+        <span class="sep">·</span>
+        <span id="footCwd">/home/claude</span>
+      </div>
+      <div class="status-right">
+        <span class="hide-sm">↑/↓ history · Tab complete · Ctrl+C abort · Ctrl+L clear</span>
+        <span class="sep hide-sm">·</span>
+        <span id="footSession">sid:—</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Settings modal -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <header class="modal-head">
+        <div>
+          <h2 id="settingsTitle">UPLINK CONFIGURATION</h2>
+          <p class="modal-sub">Connect to real Claude models. Direct OpenRouter calls allow CORS; proxy mode hides keys & bypasses restrictions.</p>
+        </div>
+        <button type="button" class="icon-close" id="closeSettings" aria-label="Close settings">✕</button>
+      </header>
+
+      <form id="settingsForm" class="modal-body">
+        <fieldset class="transport-group">
+          <legend>TRANSPORT MODE</legend>
+          <div class="segmented">
+            <label><input type="radio" name="transport" value="openrouter" checked><span>OpenRouter Direct<small>Browser → OpenRouter (CORS ✓)</small></span></label>
+            <label><input type="radio" name="transport" value="proxy"><span>CORS Proxy<small>Browser → Proxy → OpenRouter</small></span></label>
+            <label><input type="radio" name="transport" value="anthropic"><span>Anthropic API<small>api.anthropic.com direct</small></span></label>
+          </div>
+        </fieldset>
+
+        <div class="field">
+          <label for="setKey">API KEY <span class="dim" id="keyHint">(OpenRouter sk-or-v1-…)</span></label>
+          <div class="key-row">
+            <input type="password" id="setKey" placeholder="sk-or-v1-…" autocomplete="off">
+            <button type="button" class="btn-ghost" id="toggleKeyBtn">SHOW</button>
+          </div>
+          <label class="check-row"><input type="checkbox" id="rememberKey"> Remember key in localStorage (otherwise kept in sessionStorage for this tab only)</label>
+        </div>
+
+        <div class="field" id="endpointField">
+          <label for="setEndpoint">ENDPOINT URL</label>
+          <input type="url" id="setEndpoint" value="https://openrouter.ai/api/v1/chat/completions" required>
+        </div>
+
+        <div class="field" id="proxyField" hidden>
+          <label for="setProxyUrl">PROXY ENDPOINT (POST)</label>
+          <div class="key-row">
+            <input type="text" id="setProxyUrl" placeholder="/api/openrouter or http://localhost:8787/api/openrouter">
+            <button type="button" class="btn-ghost" id="detectProxyBtn">AUTO</button>
+          </div>
+          <p class="field-note" id="proxyHint">Run <code>node server.js</code> to start the bundled zero-dependency proxy on port 8787. Leave API key blank to use server-side OPENROUTER_API_KEY.</p>
+        </div>
+
+        <div class="field">
+          <label for="setModel">MODEL ID</label>
+          <input type="text" id="setModel" value="anthropic/claude-sonnet-5.6" list="modelDatalist" required>
+          <datalist id="modelDatalist"></datalist>
+          <div class="preset-row" id="modelPresets"></div>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label for="setMaxTokens">MAX TOKENS</label>
+            <input type="number" id="setMaxTokens" min="16" max="64000" value="4096">
+          </div>
+          <div class="field">
+            <label for="setTemp">TEMPERATURE</label>
+            <input type="number" id="setTemp" min="0" max="2" step="0.1" value="0.7">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="setSystem">SYSTEM PROMPT</label>
+          <textarea id="setSystem" rows="3"></textarea>
+        </div>
+
+        <div class="modal-foot">
+          <span class="test-inline" id="settingsStatus" aria-live="polite"></span>
+          <div class="modal-actions">
+            <button type="button" class="btn-ghost" id="cancelSettings">CANCEL</button>
+            <button type="submit" class="btn-primary">SAVE &amp; CONNECT</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./shell.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
