@@ -1,0 +1,1689 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Studio — Dark Glass</title>
+  <!-- Tailwind CSS v4 Browser CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style type="text/tailwindcss">
+    @theme {
+      --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    /* Strictly zero animations or transitions globally */
+    *, *::before, *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+    html, body {
+      font-family: var(--font-sans);
+      background-color: #0a0a0c;
+      color: #f4f4f5;
+      margin: 0;
+      padding: 0;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 9999px;
+    }
+    code, pre, textarea.code-editor {
+      font-family: var(--font-mono);
+    }
+    details > summary {
+      list-style: none;
+    }
+    details > summary::-webkit-details-marker {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-[#0a0a0c] text-zinc-100 h-dvh flex flex-col overflow-hidden selection:bg-white/20 selection:text-white">
+
+  <!-- ========================================================= -->
+  <!-- 1. TOP HEADER                                             -->
+  <!-- ========================================================= -->
+  <header class="shrink-0 h-13 w-full bg-[#0a0a0c]/90 backdrop-blur-md border-b border-white/10 z-30">
+    <div class="h-full px-3 flex items-center justify-between gap-2">
+      <!-- Left: History Drawer Toggle + Brand + Mobile Pane Switch -->
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="toggleHistoryBtn" type="button" class="w-8 h-8 rounded-lg inline-flex items-center justify-center bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 shrink-0" title="Conversation History">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+          </svg>
+        </button>
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="w-6 h-6 rounded-md bg-white/10 border border-white/15 inline-flex items-center justify-center text-xs font-bold text-white shrink-0">A</span>
+          <span class="text-sm font-semibold tracking-tight text-white truncate">AI Studio</span>
+        </div>
+        <button id="newChatBtn" type="button" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200 shrink-0">
+          <span>+</span>
+          <span>New</span>
+        </button>
+      </div>
+
+      <!-- Center: Mobile Tab Switcher (Chat vs Studio/Preview) -->
+      <div class="flex lg:hidden items-center p-0.5 rounded-lg bg-white/5 border border-white/10">
+        <button id="mobileTabChat" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-zinc-950">Chat</button>
+        <button id="mobileTabCanvas" type="button" class="px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-white">Preview</button>
+      </div>
+
+      <!-- Right: Active Effort + Model + Config Button -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <span id="headerEffortBadge" class="hidden sm:inline-flex items-center px-2 py-1 rounded-md text-[10px] font-semibold uppercase tracking-wider bg-white/10 text-zinc-100 border border-white/15">
+          medium
+        </span>
+        <span id="headerModelName" class="hidden md:inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-white/5 text-zinc-300 border border-white/10 max-w-[150px] truncate">
+          Claude Fable 5.2
+        </span>
+        <button id="openConfigBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 text-zinc-100 border border-white/10">
+          <svg class="w-3.5 h-3.5 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+          </svg>
+          <span class="hidden sm:inline">Config</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ========================================================= -->
+  <!-- 2. MAIN WORKSPACE (Sidebar Drawer + Split Panes)          -->
+  <!-- ========================================================= -->
+  <div class="flex-1 flex min-h-0 relative overflow-hidden">
+
+    <!-- Conversation History Drawer -->
+    <aside id="historyDrawer" class="hidden absolute lg:static inset-y-0 left-0 z-40 w-64 shrink-0 bg-zinc-950/95 lg:bg-white/[0.02] backdrop-blur-md border-r border-white/10 flex flex-col">
+      <div class="p-3 border-b border-white/10 flex items-center justify-between gap-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">History</span>
+        <div class="flex items-center gap-1">
+          <button id="drawerNewChatBtn" type="button" class="px-2 py-1 rounded-md bg-white/10 hover:bg-white/15 text-[11px] font-medium text-white">
+            + New
+          </button>
+          <button id="closeHistoryBtn" type="button" class="lg:hidden w-6 h-6 rounded-md bg-white/5 text-zinc-300 inline-flex items-center justify-center text-xs">
+            ✕
+          </button>
+        </div>
+      </div>
+      <div id="conversationList" class="flex-1 overflow-y-auto p-2 flex flex-col gap-1">
+        <!-- Populated by JS -->
+      </div>
+      <div class="p-2.5 border-t border-white/10 text-[11px] text-zinc-500 flex items-center justify-between">
+        <span id="historyModeLabel">Local Mode</span>
+        <span id="historyCountLabel">0 chats</span>
+      </div>
+    </aside>
+
+    <!-- Backdrop for mobile drawer -->
+    <div id="historyBackdrop" class="hidden lg:hidden fixed inset-0 z-30 bg-black/60"></div>
+
+    <!-- Split Container: Left Chat Pane + Right Live Preview Pane -->
+    <div class="flex-1 flex min-w-0 min-h-0">
+
+      <!-- ===================================== -->
+      <!-- LEFT PANE: CHAT                       -->
+      <!-- ===================================== -->
+      <section id="chatPane" class="flex-1 lg:flex-[0_0_46%] xl:flex-[0_0_44%] flex flex-col min-w-0 min-h-0 border-r border-white/10">
+        <!-- Messages Scroll Area -->
+        <div id="chatScrollArea" class="flex-1 overflow-y-auto px-3 sm:px-4 py-4">
+          <!-- Welcome State -->
+          <div id="welcomeState" class="h-full flex flex-col items-center justify-center text-center py-8 px-2">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/10 text-[11px] text-zinc-300 mb-4">
+              <span class="w-4 h-4 rounded-full bg-white/10 inline-flex items-center justify-center text-[10px]">⚡</span>
+              <span>Reasoning · Workflow · Live Preview</span>
+            </div>
+            <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-white mb-2">
+              What do you want to build?
+            </h1>
+            <p class="text-xs sm:text-sm text-zinc-400 max-w-sm mb-6">
+              See step-by-step <code class="text-zinc-200">&lt;think&gt;</code> reasoning and an inline building workflow directly inside chat, paired with live preview.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full max-w-md text-left">
+              <button type="button" data-quick-prompt="Build a dark glass pricing card webpage with 3 plans and a monthly/yearly toggle" class="p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10">
+                <div class="text-xs font-semibold text-white mb-0.5">Build Web App</div>
+                <div class="text-[11px] text-zinc-400">Pricing page with live toggle</div>
+              </button>
+              <button type="button" data-quick-prompt="Design an abstract neon geometric poster image for a futuristic AI conference" class="p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10">
+                <div class="text-xs font-semibold text-white mb-0.5">Design Image</div>
+                <div class="text-[11px] text-zinc-400">Geometric SVG/Canvas artwork</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Messages List -->
+          <div id="messagesList" class="hidden flex-col gap-3"></div>
+        </div>
+
+        <!-- Chat Composer Footer -->
+        <div class="shrink-0 px-3 sm:px-4 pb-3 pt-2 border-t border-white/10 bg-[#0a0a0c]">
+          <div class="relative">
+            <!-- Plugins & Skills Popover -->
+            <div id="pluginPopover" class="hidden absolute left-0 bottom-[calc(100%+8px)] w-72 rounded-2xl bg-zinc-900/95 backdrop-blur-md border border-white/10 shadow-2xl overflow-hidden z-40">
+              <!-- Main Plugins Menu -->
+              <div id="pluginMenuMain">
+                <div class="px-3.5 py-2.5 border-b border-white/10 flex items-center justify-between">
+                  <span class="text-xs font-semibold text-white">Plugins &amp; Skills</span>
+                  <span class="text-[10px] text-zinc-400">Instant</span>
+                </div>
+                <div class="p-1.5 flex flex-col gap-0.5">
+                  <button type="button" data-open-subpanel="skills" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/10 text-left">
+                    <span class="flex items-center gap-2">
+                      <span class="text-zinc-400">⚡</span>
+                      <span>Skills</span>
+                    </span>
+                    <span class="text-zinc-400 text-[11px]"><span id="activeSkillsCountBadge"></span> ›</span>
+                  </button>
+                  <button type="button" data-open-subpanel="prompts" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/10 text-left">
+                    <span class="flex items-center gap-2">
+                      <span class="text-zinc-400">✦</span>
+                      <span>Quick Prompts</span>
+                    </span>
+                    <span class="text-zinc-400 text-[11px]">›</span>
+                  </button>
+                  <button type="button" data-open-subpanel="mcps" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/10 text-left">
+                    <span class="flex items-center gap-2">
+                      <span class="text-zinc-400">◈</span>
+                      <span>MCPs &amp; Tools</span>
+                    </span>
+                    <span class="text-zinc-400 text-[11px]">›</span>
+                  </button>
+                  <button type="button" data-open-config="true" class="w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/10 text-left">
+                    <span class="flex items-center gap-2">
+                      <span class="text-zinc-400">⚙</span>
+                      <span>Model &amp; API Config</span>
+                    </span>
+                    <span class="text-zinc-400 text-[11px]">›</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Subpanel: Skills -->
+              <div id="pluginMenuSkills" class="hidden">
+                <button type="button" data-back-plugins class="w-full flex items-center gap-2 px-3.5 py-2.5 border-b border-white/10 hover:bg-white/5 text-xs font-semibold text-white text-left">
+                  <span class="text-zinc-400">‹</span>
+                  <span>Skills</span>
+                </button>
+                <div id="skillsChecklist" class="p-2 flex flex-col gap-1 max-h-60 overflow-y-auto"></div>
+              </div>
+
+              <!-- Subpanel: Quick Prompts -->
+              <div id="pluginMenuPrompts" class="hidden">
+                <button type="button" data-back-plugins class="w-full flex items-center gap-2 px-3.5 py-2.5 border-b border-white/10 hover:bg-white/5 text-xs font-semibold text-white text-left">
+                  <span class="text-zinc-400">‹</span>
+                  <span>Quick Prompts</span>
+                </button>
+                <div class="p-1.5 flex flex-col gap-1 max-h-60 overflow-y-auto">
+                  <button type="button" data-quick-prompt="Build a minimalist Pomodoro timer web app with start, pause, reset, and session counter" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/10">Pomodoro Timer Web App</button>
+                  <button type="button" data-quick-prompt="Build a responsive dark dashboard with KPI cards and an interactive task list" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/10">Analytics Dashboard UI</button>
+                  <button type="button" data-quick-prompt="Design a minimalist sunset mountain landscape vector image" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/10">Sunset Landscape Image</button>
+                  <button type="button" data-quick-prompt="Design a cybernetic abstract wave wallpaper image in emerald and indigo" class="w-full text-left px-2.5 py-2 rounded-lg text-xs text-zinc-200 hover:bg-white/10">Abstract Wave Artwork</button>
+                </div>
+              </div>
+
+              <!-- Subpanel: MCPs -->
+              <div id="pluginMenuMcps" class="hidden">
+                <button type="button" data-back-plugins class="w-full flex items-center gap-2 px-3.5 py-2.5 border-b border-white/10 hover:bg-white/5 text-xs font-semibold text-white text-left">
+                  <span class="text-zinc-400">‹</span>
+                  <span>MCPs &amp; Tools</span>
+                </button>
+                <div class="p-3 text-xs text-zinc-300 flex flex-col gap-2">
+                  <div class="flex items-center justify-between">
+                    <span>Tool Endpoint</span>
+                    <span id="mcpStatusBadge" class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] text-zinc-300">Not set</span>
+                  </div>
+                  <p class="text-[11px] text-zinc-400">Configure your optional tool webhook URL in Model Config to enable external tool calls.</p>
+                  <button type="button" data-open-config="true" class="w-full px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-white">Open Config</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Quick Model Switch Popover -->
+            <div id="modelPopover" class="hidden absolute left-10 bottom-[calc(100%+8px)] w-56 rounded-2xl bg-zinc-900/95 backdrop-blur-md border border-white/10 shadow-2xl overflow-hidden z-40">
+              <div class="px-3 py-2 border-b border-white/10 text-[11px] font-semibold text-zinc-400">Model Switch</div>
+              <div id="quickModelList" class="p-1.5 flex flex-col gap-0.5"></div>
+              <div class="p-1.5 border-t border-white/10">
+                <button id="openConfigFromModelBtn" type="button" class="w-full px-2.5 py-1.5 rounded-lg text-[11px] text-zinc-300 hover:bg-white/10 text-left">
+                  Configure Endpoint / Key…
+                </button>
+              </div>
+            </div>
+
+            <!-- 5-Tier Reasoning Effort Toggle -->
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <div class="inline-flex items-center p-0.5 rounded-lg bg-white/5 border border-white/10 w-full overflow-x-auto" role="group" aria-label="Reasoning effort">
+                <button type="button" data-effort="low" class="effort-btn flex-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-white">low</button>
+                <button type="button" data-effort="medium" class="effort-btn flex-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-white">medium</button>
+                <button type="button" data-effort="high" class="effort-btn flex-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-white">high</button>
+                <button type="button" data-effort="superhigh" class="effort-btn flex-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-white">superhigh</button>
+                <button type="button" data-effort="ultra" class="effort-btn flex-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-white">ultra</button>
+              </div>
+            </div>
+
+            <!-- Glass Composer Box -->
+            <div class="rounded-2xl bg-white/5 backdrop-blur-md border border-white/10 p-2.5">
+              <!-- Active Skill Chips -->
+              <div id="activeSkillsChips" class="hidden flex-wrap gap-1.5 mb-2"></div>
+
+              <textarea
+                id="promptInput"
+                rows="2"
+                placeholder="Ask to build a webpage, design an image, or chat..."
+                class="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 resize-none focus:outline-none leading-relaxed max-h-36"
+              ></textarea>
+
+              <div class="mt-2 pt-2 border-t border-white/10 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <button id="pluginsBtn" type="button" class="w-8 h-8 rounded-lg inline-flex items-center justify-center bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-200 shrink-0" title="Plugins & Skills">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+                  </button>
+                  <button id="modelSwitchBtn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-100 truncate max-w-[175px]">
+                    <span class="text-orange-400 text-xs shrink-0">✦</span>
+                    <span id="composerModelLabel" class="truncate">Claude Fable 5.2</span>
+                    <span class="text-zinc-400 text-[10px] shrink-0">▾</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <span id="effortBudgetLabel" class="hidden xl:inline text-[10px] text-zinc-500">4K budget</span>
+                  <button id="sendBtn" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold">
+                    <span>Send</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="statusToast" class="hidden mt-1.5 text-center text-[11px] text-zinc-200 bg-white/10 border border-white/10 rounded-lg py-1 px-2"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===================================== -->
+      <!-- RIGHT PANE: LIVE PREVIEW / CODE / IMG -->
+      <!-- ===================================== -->
+      <section id="canvasPane" class="hidden lg:flex flex-1 flex-col min-w-0 min-h-0 bg-[#0d0d10]">
+        <!-- Canvas Toolbar -->
+        <div class="shrink-0 h-12 px-3 border-b border-white/10 flex items-center justify-between gap-2 bg-white/[0.02]">
+          <!-- Mode Tabs -->
+          <div class="inline-flex items-center p-0.5 rounded-lg bg-white/5 border border-white/10">
+            <button type="button" data-canvas-tab="preview" class="canvas-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-zinc-950">Preview</button>
+            <button type="button" data-canvas-tab="code" class="canvas-tab-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-white">Code</button>
+            <button type="button" data-canvas-tab="image" class="canvas-tab-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-white">Design</button>
+            <button type="button" data-canvas-tab="logs" class="canvas-tab-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-white">Logs</button>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="runCodeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/10 text-xs font-medium text-white" title="Run code in preview">
+              Run
+            </button>
+            <button id="copyCodeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200" title="Copy HTML">
+              Copy
+            </button>
+            <button id="downloadHtmlBtn" type="button" class="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200" title="Download HTML">
+              Download
+            </button>
+            <button id="openNewTabBtn" type="button" class="hidden sm:inline-flex px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200" title="Open preview in new tab">
+              ↗
+            </button>
+          </div>
+        </div>
+
+        <!-- Tab 1: Live Iframe Preview -->
+        <div id="tabPanelPreview" class="flex-1 min-h-0 flex flex-col bg-zinc-950">
+          <iframe
+            id="livePreviewFrame"
+            sandbox="allow-scripts allow-modals allow-forms"
+            class="w-full h-full border-0 bg-zinc-950"
+            title="Live Web Preview"
+          ></iframe>
+        </div>
+
+        <!-- Tab 2: Editable Code Editor -->
+        <div id="tabPanelCode" class="hidden flex-1 min-h-0 flex flex-col">
+          <textarea
+            id="codeEditorInput"
+            spellcheck="false"
+            class="code-editor flex-1 w-full bg-[#0a0a0c] text-zinc-100 text-xs leading-relaxed p-4 focus:outline-none resize-none"
+            placeholder="<!-- HTML/CSS/JS code appears here -->"
+          ></textarea>
+        </div>
+
+        <!-- Tab 3: Design / Image Preview -->
+        <div id="tabPanelImage" class="hidden flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 flex flex-col items-center justify-center gap-4">
+          <div id="imagePreviewStage" class="w-full max-w-xl aspect-[16/10] rounded-2xl bg-white/5 border border-white/10 overflow-hidden flex items-center justify-center">
+            <div class="text-center p-6 text-zinc-400 text-xs">
+              Ask the AI to "Design an image..." or use the quick generator below.
+            </div>
+          </div>
+          <div class="w-full max-w-xl flex flex-wrap items-center justify-between gap-2">
+            <input id="quickImagePrompt" type="text" placeholder="Quick artwork prompt (e.g. cyber sunset)" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-xs text-white placeholder-zinc-500 focus:outline-none" />
+            <button id="generateQuickImageBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold">Generate</button>
+            <button id="downloadImageBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200">Download</button>
+          </div>
+        </div>
+
+        <!-- Tab 4: Console / Logs -->
+        <div id="tabPanelLogs" class="hidden flex-1 min-h-0 flex flex-col">
+          <div class="px-3 py-2 border-b border-white/10 flex items-center justify-between">
+            <span class="text-xs text-zinc-400">Studio Logs &amp; Request Payloads</span>
+            <button id="clearLogsBtn" type="button" class="text-[11px] text-zinc-400 hover:text-white">Clear</button>
+          </div>
+          <div id="logsContainer" class="flex-1 overflow-y-auto p-3 font-mono text-[11px] text-zinc-300 flex flex-col gap-1.5"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 3. MODEL CONFIGURATION MODAL                              -->
+  <!-- ========================================================= -->
+  <div id="configModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="w-full max-w-lg rounded-2xl bg-zinc-900/95 backdrop-blur-md border border-white/10 shadow-2xl overflow-hidden max-h-[90dvh] flex flex-col">
+      <div class="flex items-center justify-between px-5 py-3.5 border-b border-white/10 shrink-0">
+        <div>
+          <h2 class="text-sm font-semibold text-white">Model Configuration</h2>
+          <p class="text-[11px] text-zinc-400">Saved locally in your browser via localStorage.</p>
+        </div>
+        <button id="closeConfigBtn" type="button" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 text-xs">✕</button>
+      </div>
+
+      <form id="configForm" class="p-5 overflow-y-auto flex flex-col gap-3.5">
+        <div>
+          <label for="httpEndpointInput" class="block text-xs font-medium text-zinc-300 mb-1">HTTP Endpoint (OpenAI-compatible)</label>
+          <input id="httpEndpointInput" type="url" placeholder="https://api.openai.com/v1/chat/completions" class="w-full px-3 py-2 rounded-lg bg-zinc-950/80 border border-white/10 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/30" />
+          <p class="text-[10px] text-zinc-500 mt-1">Leave blank to use instant built-in Web Builder &amp; Image Designer fallback.</p>
+        </div>
+
+        <div>
+          <label for="toolEndpointInput" class="block text-xs font-medium text-zinc-300 mb-1">Tool Endpoint (Optional)</label>
+          <input id="toolEndpointInput" type="url" placeholder="https://api.example.com/v1/tools" class="w-full px-3 py-2 rounded-lg bg-zinc-950/80 border border-white/10 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/30" />
+        </div>
+
+        <div>
+          <label for="imageEndpointInput" class="block text-xs font-medium text-zinc-300 mb-1">Image Generation Endpoint (Optional)</label>
+          <input id="imageEndpointInput" type="url" placeholder="https://api.openai.com/v1/images/generations" class="w-full px-3 py-2 rounded-lg bg-zinc-950/80 border border-white/10 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/30" />
+        </div>
+
+        <div>
+          <label for="apiKeyInput" class="block text-xs font-medium text-zinc-300 mb-1">API Key</label>
+          <div class="flex gap-2">
+            <input id="apiKeyInput" type="password" placeholder="sk-..." class="flex-1 px-3 py-2 rounded-lg bg-zinc-950/80 border border-white/10 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/30" />
+            <button id="toggleApiKeyBtn" type="button" class="px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-200">Show</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="modelSelect" class="block text-xs font-medium text-zinc-300 mb-1">Model Switch</label>
+            <select id="modelSelect" class="w-full px-3 py-2 rounded-lg bg-zinc-950/80 border border-white/10 text-xs text-zinc-100 focus:outline-none focus:border-white/30">
+              <option value="Claude Fable 5.2">Claude Fable 5.2</option>
+              <option value="Kimi K2">Kimi K2</option>
+              <option value="GPT-5">GPT-5</option>
+              <option value="Gemini 2.5 Pro">Gemini 2.5 Pro</option>
+              <option value="Custom">Custom</option>
+            </select>
+          </div>
+          <div>
+            <label for="customModelInput" class="block text-xs font-medium text-zinc-300 mb-1">Custom Model Name</label>
+            <input id="customModelInput" type="text" placeholder="e.g. deepseek-r1" class="w-full px-3 py-2 rounded-lg bg-zinc-950/80 border border-white/10 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-white/30 disabled:opacity-40" />
+          </div>
+        </div>
+
+        <div class="pt-3 mt-1 border-t border-white/10 flex items-center justify-between gap-2">
+          <button id="resetConfigBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-300">Reset All</button>
+          <div class="flex items-center gap-2">
+            <button id="cancelConfigBtn" type="button" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-zinc-300">Cancel</button>
+            <button type="submit" class="px-4 py-1.5 rounded-lg bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold">Save Config</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 4. VANILLA JAVASCRIPT APP LOGIC                           -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "ai_studio_dark_glass_v3";
+
+      const EFFORT_META = {
+        low: { budget: "1K", desc: "Fast response" },
+        medium: { budget: "4K", desc: "Balanced reasoning" },
+        high: { budget: "12K", desc: "Deep analysis" },
+        superhigh: { budget: "24K", desc: "Extended synthesis" },
+        ultra: { budget: "48K", desc: "Maximum reasoning" }
+      };
+
+      const MODEL_PRESETS = ["Claude Fable 5.2", "Kimi K2", "GPT-5", "Gemini 2.5 Pro", "Custom"];
+
+      const AVAILABLE_SKILLS = [
+        { id: "web-builder", name: "Web Builder", desc: "Auto-extract HTML to live preview" },
+        { id: "image-designer", name: "Image Designer", desc: "Generate SVG/Canvas or API art" },
+        { id: "code-reviewer", name: "Code Reviewer", desc: "Audit structure & accessibility" },
+        { id: "deep-teardown", name: "Deep Teardown", desc: "Step-by-step architecture plan" }
+      ];
+
+      const DEFAULT_PREVIEW_HTML = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #0a0a0c; color: #f4f4f5; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .card { max-width: 460px; width: 100%; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 28px; text-align: center; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); font-size: 11px; color: #d4d4d8; margin-bottom: 14px; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 8px; }
+  p { font-size: 13px; color: #a1a1aa; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="badge">Live Preview Ready</div>
+    <h1>AI Studio Canvas</h1>
+    <p>Ask the chat pane to build a webpage, dashboard, or interactive tool. Generated HTML will automatically run right here.</p>
+  </div>
+</body>
+</html>`;
+
+      function createId() {
+        return "c_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      }
+
+      function createDefaultState() {
+        const firstId = createId();
+        return {
+          effort: "medium",
+          activeSkills: ["web-builder", "image-designer"],
+          activeChatId: firstId,
+          activeCanvasTab: "preview",
+          lastImageDataUrl: "",
+          lastImageType: "svg",
+          config: {
+            httpEndpoint: "",
+            toolEndpoint: "",
+            imageEndpoint: "",
+            apiKey: "",
+            modelPreset: "Claude Fable 5.2",
+            customModel: ""
+          },
+          conversations: [
+            {
+              id: firstId,
+              title: "New Studio Session",
+              messages: [],
+              code: DEFAULT_PREVIEW_HTML,
+              updatedAt: Date.now()
+            }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let logs = [];
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          if (!Array.isArray(parsed.conversations) || parsed.conversations.length === 0) {
+            return createDefaultState();
+          }
+          return {
+            effort: EFFORT_META[parsed.effort] ? parsed.effort : "medium",
+            activeSkills: Array.isArray(parsed.activeSkills) ? parsed.activeSkills : [],
+            activeChatId: parsed.activeChatId || parsed.conversations[0].id,
+            activeCanvasTab: parsed.activeCanvasTab || "preview",
+            lastImageDataUrl: parsed.lastImageDataUrl || "",
+            lastImageType: parsed.lastImageType || "svg",
+            config: {
+              httpEndpoint: parsed.config?.httpEndpoint || "",
+              toolEndpoint: parsed.config?.toolEndpoint || "",
+              imageEndpoint: parsed.config?.imageEndpoint || "",
+              apiKey: parsed.config?.apiKey || "",
+              modelPreset: MODEL_PRESETS.includes(parsed.config?.modelPreset) ? parsed.config.modelPreset : "Claude Fable 5.2",
+              customModel: parsed.config?.customModel || ""
+            },
+            conversations: parsed.conversations
+          };
+        } catch {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch {}
+      }
+
+      function getActiveChat() {
+        let chat = state.conversations.find((c) => c.id === state.activeChatId);
+        if (!chat) {
+          chat = state.conversations[0];
+          state.activeChatId = chat.id;
+        }
+        return chat;
+      }
+
+      function getActiveModelName() {
+        if (state.config.modelPreset === "Custom") {
+          return state.config.customModel.trim() || "Custom Model";
+        }
+        return state.config.modelPreset;
+      }
+
+      // DOM Refs
+      const headerEffortBadge = document.getElementById("headerEffortBadge");
+      const headerModelName = document.getElementById("headerModelName");
+      const composerModelLabel = document.getElementById("composerModelLabel");
+      const effortBudgetLabel = document.getElementById("effortBudgetLabel");
+      const effortButtons = document.querySelectorAll(".effort-btn");
+
+      const historyDrawer = document.getElementById("historyDrawer");
+      const historyBackdrop = document.getElementById("historyBackdrop");
+      const toggleHistoryBtn = document.getElementById("toggleHistoryBtn");
+      const closeHistoryBtn = document.getElementById("closeHistoryBtn");
+      const drawerNewChatBtn = document.getElementById("drawerNewChatBtn");
+      const newChatBtn = document.getElementById("newChatBtn");
+      const conversationList = document.getElementById("conversationList");
+      const historyModeLabel = document.getElementById("historyModeLabel");
+      const historyCountLabel = document.getElementById("historyCountLabel");
+
+      const mobileTabChat = document.getElementById("mobileTabChat");
+      const mobileTabCanvas = document.getElementById("mobileTabCanvas");
+      const chatPane = document.getElementById("chatPane");
+      const canvasPane = document.getElementById("canvasPane");
+
+      const chatScrollArea = document.getElementById("chatScrollArea");
+      const welcomeState = document.getElementById("welcomeState");
+      const messagesList = document.getElementById("messagesList");
+      const promptInput = document.getElementById("promptInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const statusToast = document.getElementById("statusToast");
+
+      const pluginsBtn = document.getElementById("pluginsBtn");
+      const pluginPopover = document.getElementById("pluginPopover");
+      const pluginMenuMain = document.getElementById("pluginMenuMain");
+      const pluginMenuSkills = document.getElementById("pluginMenuSkills");
+      const pluginMenuPrompts = document.getElementById("pluginMenuPrompts");
+      const pluginMenuMcps = document.getElementById("pluginMenuMcps");
+      const skillsChecklist = document.getElementById("skillsChecklist");
+      const activeSkillsChips = document.getElementById("activeSkillsChips");
+      const activeSkillsCountBadge = document.getElementById("activeSkillsCountBadge");
+      const mcpStatusBadge = document.getElementById("mcpStatusBadge");
+
+      const modelSwitchBtn = document.getElementById("modelSwitchBtn");
+      const modelPopover = document.getElementById("modelPopover");
+      const quickModelList = document.getElementById("quickModelList");
+      const openConfigFromModelBtn = document.getElementById("openConfigFromModelBtn");
+
+      const canvasTabButtons = document.querySelectorAll(".canvas-tab-btn");
+      const tabPanelPreview = document.getElementById("tabPanelPreview");
+      const tabPanelCode = document.getElementById("tabPanelCode");
+      const tabPanelImage = document.getElementById("tabPanelImage");
+      const tabPanelLogs = document.getElementById("tabPanelLogs");
+
+      const livePreviewFrame = document.getElementById("livePreviewFrame");
+      const codeEditorInput = document.getElementById("codeEditorInput");
+      const runCodeBtn = document.getElementById("runCodeBtn");
+      const copyCodeBtn = document.getElementById("copyCodeBtn");
+      const downloadHtmlBtn = document.getElementById("downloadHtmlBtn");
+      const openNewTabBtn = document.getElementById("openNewTabBtn");
+
+      const imagePreviewStage = document.getElementById("imagePreviewStage");
+      const quickImagePrompt = document.getElementById("quickImagePrompt");
+      const generateQuickImageBtn = document.getElementById("generateQuickImageBtn");
+      const downloadImageBtn = document.getElementById("downloadImageBtn");
+      const logsContainer = document.getElementById("logsContainer");
+      const clearLogsBtn = document.getElementById("clearLogsBtn");
+
+      const configModal = document.getElementById("configModal");
+      const openConfigBtn = document.getElementById("openConfigBtn");
+      const closeConfigBtn = document.getElementById("closeConfigBtn");
+      const cancelConfigBtn = document.getElementById("cancelConfigBtn");
+      const resetConfigBtn = document.getElementById("resetConfigBtn");
+      const configForm = document.getElementById("configForm");
+      const httpEndpointInput = document.getElementById("httpEndpointInput");
+      const toolEndpointInput = document.getElementById("toolEndpointInput");
+      const imageEndpointInput = document.getElementById("imageEndpointInput");
+      const apiKeyInput = document.getElementById("apiKeyInput");
+      const toggleApiKeyBtn = document.getElementById("toggleApiKeyBtn");
+      const modelSelect = document.getElementById("modelSelect");
+      const customModelInput = document.getElementById("customModelInput");
+
+      // Utilities
+      function escapeHtml(str) {
+        const div = document.createElement("div");
+        div.textContent = str;
+        return div.innerHTML;
+      }
+
+      function showToast(msg) {
+        statusToast.textContent = msg;
+        statusToast.classList.remove("hidden");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => statusToast.classList.add("hidden"), 2500);
+      }
+
+      function addLog(level, message) {
+        const time = new Date().toLocaleTimeString([], { hour12: false });
+        logs.push({ time, level, message });
+        const row = document.createElement("div");
+        row.className = "px-2 py-1 rounded bg-white/[0.03] border border-white/5 break-words";
+        const color = level === "ERR" ? "text-red-400" : level === "API" ? "text-emerald-400" : "text-zinc-400";
+        row.innerHTML = `<span class="text-zinc-500">[${time}]</span> <span class="${color} font-semibold">${level}</span> ${escapeHtml(message)}`;
+        logsContainer.appendChild(row);
+        logsContainer.scrollTop = logsContainer.scrollHeight;
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          showToast("Copied to clipboard.");
+        } catch {
+          showToast("Copy failed.");
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Extract <think>...</think> reasoning block
+      function parseThinkTags(rawText) {
+        const thinks = [];
+        const clean = String(rawText || "").replace(/<think>([\s\S]*?)<\/think>/gi, (_, inner) => {
+          const trimmed = inner.trim();
+          if (trimmed) thinks.push(trimmed);
+          return "";
+        }).trim();
+        return {
+          thinking: thinks.join("\n\n"),
+          content: clean
+        };
+      }
+
+      // Build inline workflow step array
+      function createWorkflowSteps(mode, status) {
+        if (mode === "image") {
+          return [
+            { label: "Think", state: status },
+            { label: "Compose", state: status },
+            { label: "Render", state: status },
+            { label: "Design Tab", state: status }
+          ];
+        }
+        if (mode === "web") {
+          return [
+            { label: "Think", state: status },
+            { label: "Plan UI", state: status },
+            { label: "Build HTML", state: status },
+            { label: "Preview", state: status }
+          ];
+        }
+        return [
+          { label: "Think", state: status },
+          { label: "Draft", state: status },
+          { label: "Done", state: status }
+        ];
+      }
+
+      // Procedural SVG Image Generator (fallback & instant design tool)
+      function generateSvgArtwork(promptText) {
+        let hash = 0;
+        for (let i = 0; i < promptText.length; i++) {
+          hash = (hash * 31 + promptText.charCodeAt(i)) >>> 0;
+        }
+        const palettes = [
+          ["#0f172a", "#38bdf8", "#818cf8", "#f472b6"],
+          ["#09090b", "#10b981", "#06b6d4", "#6366f1"],
+          ["#18181b", "#f97316", "#ec4899", "#a855f7"],
+          ["#0c0a09", "#facc15", "#f97316", "#ef4444"]
+        ];
+        const pal = palettes[hash % palettes.length];
+        const safeTitle = escapeHtml(promptText.slice(0, 48) || "AI Studio Design");
+
+        const shapes = [];
+        for (let i = 0; i < 7; i++) {
+          const cx = ((hash >> (i * 2)) % 680) + 60;
+          const cy = ((hash >> (i * 3)) % 360) + 60;
+          const r = 45 + ((hash + i * 37) % 110);
+          const color = pal[1 + (i % 3)];
+          const op = (0.18 + (i % 4) * 0.1).toFixed(2);
+          shapes.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}" fill-opacity="${op}" />`);
+        }
+
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="${pal[0]}" />
+      <stop offset="100%" stop-color="#09090b" />
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="${pal[1]}" />
+      <stop offset="100%" stop-color="${pal[3]}" />
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)" />
+  ${shapes.join("\n  ")}
+  <path d="M0 360 Q 200 ${260 + (hash % 80)} 400 340 T 800 310 L 800 500 L 0 500 Z" fill="${pal[2]}" fill-opacity="0.22" />
+  <rect x="44" y="388" width="712" height="68" rx="14" fill="rgba(9,9,11,0.72)" stroke="rgba(255,255,255,0.16)" />
+  <text x="68" y="420" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" fill="url(#accent)" letter-spacing="1.5">DESIGN PREVIEW</text>
+  <text x="68" y="442" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="600" fill="#f4f4f5">${safeTitle}</text>
+</svg>`;
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      }
+
+      // Extract HTML block from AI text
+      function extractHtmlFromText(text) {
+        const match = text.match(/```html\s*([\s\S]*?)```/i) || text.match(/```\s*(<!DOCTYPE html[\s\S]*?)```/i);
+        if (match && match[1]) return match[1].trim();
+        return null;
+      }
+
+      // Built-in Offline Web Builder templates
+      function buildLocalWebApp(promptText) {
+        const lower = promptText.toLowerCase();
+        if (lower.includes("pomodoro") || lower.includes("timer")) {
+          return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Pomodoro Timer</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: #09090b; color: #f4f4f5; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { width: 100%; max-width: 360px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 28px; text-align: center; }
+  .time { font-size: 56px; font-weight: 700; letter-spacing: 2px; margin: 20px 0; font-variant-numeric: tabular-nums; }
+  .row { display: flex; gap: 8px; justify-content: center; }
+  button { padding: 10px 18px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.08); color: #fff; font-weight: 600; cursor: pointer; }
+  button.primary { background: #fff; color: #09090b; border-color: #fff; }
+  .meta { margin-top: 16px; font-size: 12px; color: #a1a1aa; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div style="font-size:12px;color:#a1a1aa;text-transform:uppercase;letter-spacing:1.5px;">Focus Timer</div>
+    <div class="time" id="display">25:00</div>
+    <div class="row">
+      <button class="primary" id="startBtn">Start</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+    <div class="meta">Sessions completed: <strong id="count" style="color:#fff;">0</strong></div>
+  </div>
+<script>
+  let seconds = 1500, timer = null, sessions = 0;
+  const display = document.getElementById('display');
+  const startBtn = document.getElementById('startBtn');
+  const countEl = document.getElementById('count');
+  function render() {
+    const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+    const s = String(seconds % 60).padStart(2, '0');
+    display.textContent = m + ':' + s;
+  }
+  startBtn.onclick = () => {
+    if (timer) { clearInterval(timer); timer = null; startBtn.textContent = 'Start'; return; }
+    startBtn.textContent = 'Pause';
+    timer = setInterval(() => {
+      if (seconds > 0) { seconds--; render(); }
+      else { clearInterval(timer); timer = null; sessions++; countEl.textContent = sessions; seconds = 1500; startBtn.textContent = 'Start'; render(); }
+    }, 1000);
+  };
+  document.getElementById('resetBtn').onclick = () => { clearInterval(timer); timer = null; seconds = 1500; startBtn.textContent = 'Start'; render(); };
+<\/script>
+</body>
+</html>`;
+        }
+
+        if (lower.includes("pricing")) {
+          return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Pricing</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: #09090b; color: #f4f4f5; min-height: 100vh; padding: 32px 16px; display: flex; flex-direction: column; align-items: center; }
+  .toggle { display: inline-flex; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 4px; margin: 16px 0 28px; }
+  .toggle button { background: transparent; border: 0; color: #a1a1aa; padding: 6px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .toggle button.active { background: #fff; color: #09090b; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; width: 100%; max-width: 760px; }
+  .card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; padding: 22px; }
+  .price { font-size: 32px; font-weight: 700; margin: 12px 0; }
+  ul { list-style: none; font-size: 13px; color: #a1a1aa; line-height: 2; }
+</style>
+</head>
+<body>
+  <h1 style="font-size:24px;">Simple, Transparent Pricing</h1>
+  <div class="toggle">
+    <button id="mBtn" class="active">Monthly</button>
+    <button id="yBtn">Yearly (-20%)</button>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Starter</h3><div class="price" data-m="$0" data-y="$0">$0</div><ul><li>• 1 Workspace</li><li>• Local Preview</li><li>• Community Support</li></ul></div>
+    <div class="card" style="border-color:rgba(255,255,255,0.3);"><h3>Pro</h3><div class="price" data-m="$19" data-y="$15">$19</div><ul><li>• Unlimited Projects</li><li>• All Reasoning Tiers</li><li>• Priority API Routing</li></ul></div>
+    <div class="card"><h3>Ultra</h3><div class="price" data-m="$49" data-y="$39">$49</div><ul><li>• Team Collaboration</li><li>• Custom MCP Tools</li><li>• Dedicated Endpoints</li></ul></div>
+  </div>
+<script>
+  const mBtn = document.getElementById('mBtn'), yBtn = document.getElementById('yBtn');
+  function setMode(yearly) {
+    mBtn.classList.toggle('active', !yearly);
+    yBtn.classList.toggle('active', yearly);
+    document.querySelectorAll('.price').forEach(el => el.textContent = yearly ? el.dataset.y : el.dataset.m);
+  }
+  mBtn.onclick = () => setMode(false);
+  yBtn.onclick = () => setMode(true);
+<\/script>
+</body>
+</html>`;
+        }
+
+        // Default generic dark glass landing page built from prompt
+        const safeTitle = escapeHtml(promptText.slice(0, 60));
+        return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Generated App</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: #09090b; color: #f4f4f5; min-height: 100vh; padding: 28px 18px; }
+  .wrap { max-width: 720px; margin: 0 auto; }
+  .hero { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 18px; padding: 24px; margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .kpi { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 16px; }
+  .val { font-size: 26px; font-weight: 700; margin-top: 6px; }
+  .row { display: flex; gap: 8px; }
+  input { flex: 1; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 10px 12px; color: #fff; }
+  button { background: #fff; color: #09090b; border: 0; border-radius: 10px; padding: 10px 16px; font-weight: 600; cursor: pointer; }
+  ul { list-style: none; margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  li { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); padding: 10px 12px; border-radius: 10px; display: flex; justify-content: space-between; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div style="font-size:11px;color:#a1a1aa;text-transform:uppercase;letter-spacing:1.2px;">Built with AI Studio</div>
+      <h1 style="font-size:20px;margin-top:6px;">${safeTitle}</h1>
+    </div>
+    <div class="grid">
+      <div class="kpi"><div style="font-size:12px;color:#a1a1aa;">Status</div><div class="val">Active</div></div>
+      <div class="kpi"><div style="font-size:12px;color:#a1a1aa;">Tasks</div><div class="val" id="taskCount">2</div></div>
+      <div class="kpi"><div style="font-size:12px;color:#a1a1aa;">Performance</div><div class="val">100%</div></div>
+    </div>
+    <div class="hero">
+      <div class="row">
+        <input id="taskInput" placeholder="Add an item..." />
+        <button id="addBtn">Add</button>
+      </div>
+      <ul id="taskList">
+        <li><span>Responsive dark glass layout</span><span style="color:#4ade80;">Done</span></li>
+        <li><span>Interactive live preview</span><span style="color:#4ade80;">Done</span></li>
+      </ul>
+    </div>
+  </div>
+<script>
+  const input = document.getElementById('taskInput');
+  const list = document.getElementById('taskList');
+  const count = document.getElementById('taskCount');
+  document.getElementById('addBtn').onclick = () => {
+    const val = input.value.trim();
+    if (!val) return;
+    const li = document.createElement('li');
+    li.innerHTML = '<span>' + val.replace(/</g,'&lt;') + '</span><span style="color:#a1a1aa;">Open</span>';
+    list.appendChild(li);
+    input.value = '';
+    count.textContent = list.children.length;
+  };
+<\/script>
+</body>
+</html>`;
+      }
+
+      // Render Functions
+      function renderHeaderAndEffort() {
+        const modelName = getActiveModelName();
+        headerEffortBadge.textContent = state.effort;
+        headerModelName.textContent = modelName;
+        composerModelLabel.textContent = modelName;
+        effortBudgetLabel.textContent = EFFORT_META[state.effort].budget + " budget";
+        historyModeLabel.textContent = state.config.httpEndpoint.trim() ? "API Connected" : "Local Studio Mode";
+        mcpStatusBadge.textContent = state.config.toolEndpoint.trim() ? "Configured" : "Not set";
+
+        effortButtons.forEach((btn) => {
+          const active = btn.dataset.effort === state.effort;
+          btn.className = active
+            ? "effort-btn flex-1 px-2 py-1 rounded-md text-[11px] font-semibold bg-white text-zinc-950"
+            : "effort-btn flex-1 px-2 py-1 rounded-md text-[11px] font-medium text-zinc-400 hover:text-white";
+        });
+      }
+
+      function renderConversations() {
+        conversationList.innerHTML = "";
+        historyCountLabel.textContent = state.conversations.length + (state.conversations.length === 1 ? " chat" : " chats");
+
+        state.conversations.forEach((chat) => {
+          const isActive = chat.id === state.activeChatId;
+          const row = document.createElement("div");
+          row.className = isActive
+            ? "flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg bg-white/15 border border-white/15"
+            : "flex items-center justify-between gap-1 px-2 py-1.5 rounded-lg hover:bg-white/5 border border-transparent";
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "flex-1 text-left text-xs truncate " + (isActive ? "text-white font-medium" : "text-zinc-300");
+          btn.textContent = chat.title || "Untitled";
+          btn.onclick = () => {
+            state.activeChatId = chat.id;
+            saveState();
+            renderAll();
+            closeHistoryDrawer();
+          };
+
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className = "w-5 h-5 rounded text-[11px] text-zinc-400 hover:text-red-400 hover:bg-white/10 shrink-0";
+          del.textContent = "×";
+          del.title = "Delete chat";
+          del.onclick = (e) => {
+            e.stopPropagation();
+            if (state.conversations.length <= 1) {
+              chat.messages = [];
+              chat.title = "New Studio Session";
+              chat.code = DEFAULT_PREVIEW_HTML;
+            } else {
+              state.conversations = state.conversations.filter((c) => c.id !== chat.id);
+              if (state.activeChatId === chat.id) {
+                state.activeChatId = state.conversations[0].id;
+              }
+            }
+            saveState();
+            renderAll();
+          };
+
+          row.appendChild(btn);
+          row.appendChild(del);
+          conversationList.appendChild(row);
+        });
+      }
+
+      function renderSkills() {
+        skillsChecklist.innerHTML = "";
+        AVAILABLE_SKILLS.forEach((skill) => {
+          const checked = state.activeSkills.includes(skill.id);
+          const label = document.createElement("label");
+          label.className = "flex items-start gap-2 p-2 rounded-lg hover:bg-white/10 cursor-pointer";
+          label.innerHTML = `
+            <input type="checkbox" class="mt-0.5 accent-white" data-skill-id="${skill.id}" ${checked ? "checked" : ""} />
+            <div class="min-w-0">
+              <div class="text-xs font-medium text-white">${escapeHtml(skill.name)}</div>
+              <div class="text-[10px] text-zinc-400">${escapeHtml(skill.desc)}</div>
+            </div>
+          `;
+          skillsChecklist.appendChild(label);
+        });
+
+        activeSkillsCountBadge.textContent = state.activeSkills.length ? state.activeSkills.length + " on" : "";
+
+        activeSkillsChips.innerHTML = "";
+        if (state.activeSkills.length === 0) {
+          activeSkillsChips.classList.add("hidden");
+          activeSkillsChips.classList.remove("flex");
+        } else {
+          activeSkillsChips.classList.remove("hidden");
+          activeSkillsChips.classList.add("flex");
+          state.activeSkills.forEach((id) => {
+            const s = AVAILABLE_SKILLS.find((x) => x.id === id);
+            if (!s) return;
+            const chip = document.createElement("span");
+            chip.className = "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/10 border border-white/15 text-zinc-100";
+            chip.innerHTML = `<span>${escapeHtml(s.name)}</span><button type="button" data-remove-skill="${id}" class="text-zinc-400 hover:text-white">×</button>`;
+            activeSkillsChips.appendChild(chip);
+          });
+        }
+      }
+
+      function renderQuickModels() {
+        quickModelList.innerHTML = "";
+        MODEL_PRESETS.forEach((preset) => {
+          const active = state.config.modelPreset === preset;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.dataset.quickModel = preset;
+          btn.className = active
+            ? "w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/15 text-white text-left"
+            : "w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs text-zinc-300 hover:bg-white/10 text-left";
+          btn.innerHTML = `<span>${escapeHtml(preset)}</span>${active ? "<span>✓</span>" : ""}`;
+          quickModelList.appendChild(btn);
+        });
+      }
+
+      function renderMessages() {
+        const chat = getActiveChat();
+        if (!chat.messages || chat.messages.length === 0) {
+          welcomeState.classList.remove("hidden");
+          messagesList.classList.add("hidden");
+          messagesList.classList.remove("flex");
+          messagesList.innerHTML = "";
+          return;
+        }
+        welcomeState.classList.add("hidden");
+        messagesList.classList.remove("hidden");
+        messagesList.classList.add("flex");
+        messagesList.innerHTML = "";
+
+        chat.messages.forEach((msg) => {
+          const wrap = document.createElement("div");
+          if (msg.role === "user") {
+            wrap.className = "flex justify-end";
+            wrap.innerHTML = `<div class="max-w-[88%] rounded-2xl rounded-tr-sm bg-white/10 border border-white/15 px-3.5 py-2 text-xs sm:text-sm text-white whitespace-pre-wrap break-words">${escapeHtml(msg.content)}</div>`;
+          } else {
+            wrap.className = "flex justify-start";
+
+            // Workflow Pipeline Bar
+            let workflowHtml = "";
+            if (Array.isArray(msg.workflow) && msg.workflow.length > 0) {
+              const steps = msg.workflow.map((step, i) => {
+                const icon = step.state === "done" ? "✓" : step.state === "active" ? "●" : "○";
+                const cls = step.state === "done"
+                  ? "bg-white/10 text-emerald-300 border-white/15"
+                  : step.state === "active"
+                  ? "bg-white/15 text-white border-white/25"
+                  : "bg-white/[0.03] text-zinc-500 border-white/10";
+                const arrow = i < msg.workflow.length - 1 ? `<span class="text-zinc-600 text-[10px]">›</span>` : "";
+                return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium ${cls}"><span>${icon}</span><span>${escapeHtml(step.label)}</span></span>${arrow}`;
+              }).join("");
+              workflowHtml = `<div class="flex flex-wrap items-center gap-1 mb-2 pb-2 border-b border-white/10">${steps}</div>`;
+            }
+
+            // Collapsible <think> Reasoning Card with live timer & auto-scroll container
+            let thinkHtml = "";
+            if (msg.thinking || msg.isThinking) {
+              const timerLabel = msg.thinkDuration ? msg.thinkDuration : (msg.isThinking ? "0.0s" : "");
+              const timerBadge = timerLabel
+                ? `<span class="think-timer font-mono text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 border border-white/10">${escapeHtml(timerLabel)}</span>`
+                : "";
+              const statusLabel = msg.isThinking ? "thinking..." : "toggle";
+              thinkHtml = `
+                <details class="mb-2 rounded-xl bg-black/40 border border-white/10 overflow-hidden" ${msg.thinkingOpen || msg.isThinking ? "open" : ""}>
+                  <summary class="px-2.5 py-1.5 flex items-center justify-between gap-2 cursor-pointer text-[11px] font-medium text-zinc-300 hover:bg-white/5 select-none">
+                    <span class="inline-flex items-center gap-1.5">
+                      <span class="text-zinc-400">◈</span>
+                      <span>Reasoning</span>
+                      <code class="text-[10px] text-zinc-500">&lt;think&gt;</code>
+                      ${timerBadge}
+                    </span>
+                    <span class="text-[10px] text-zinc-500">${statusLabel}</span>
+                  </summary>
+                  <div class="think-scroll max-h-40 overflow-y-auto px-2.5 py-2 border-t border-white/10 font-mono text-[11px] text-zinc-400 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(msg.thinking || "Analyzing prompt...")}</div>
+                </details>`;
+            }
+
+            const imgHtml = msg.imageUrl
+              ? `<div class="mt-2 rounded-xl overflow-hidden border border-white/10"><img src="${msg.imageUrl}" alt="Generated design" class="w-full h-auto block" /></div>`
+              : "";
+            const previewBtnHtml = msg.hasCode
+              ? `<button type="button" data-jump-preview="true" class="mt-2 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/15 border border-white/15 text-[11px] font-medium text-white">Open Live Preview ↗</button>`
+              : "";
+
+            wrap.innerHTML = `
+              <div class="max-w-[95%] w-full sm:w-auto rounded-2xl rounded-tl-sm bg-white/5 border border-white/10 px-3.5 py-2.5 text-xs sm:text-sm text-zinc-200">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1.5 text-[10px]">
+                  <span class="px-1.5 py-0.5 rounded bg-white/10 text-white font-medium">${escapeHtml(msg.model || getActiveModelName())}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-white/10 uppercase text-zinc-300">${escapeHtml(msg.effort || state.effort)}</span>
+                </div>
+                ${workflowHtml}
+                ${thinkHtml}
+                <div class="whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(msg.content)}</div>
+                ${imgHtml}
+                ${previewBtnHtml}
+              </div>`;
+          }
+          messagesList.appendChild(wrap);
+        });
+        messagesList.querySelectorAll(".think-scroll").forEach((el) => {
+          el.scrollTop = el.scrollHeight;
+        });
+        chatScrollArea.scrollTop = chatScrollArea.scrollHeight;
+      }
+
+      function renderCanvas() {
+        const chat = getActiveChat();
+        codeEditorInput.value = chat.code || DEFAULT_PREVIEW_HTML;
+        livePreviewFrame.srcdoc = codeEditorInput.value;
+
+        if (state.lastImageDataUrl) {
+          imagePreviewStage.innerHTML = `<img src="${state.lastImageDataUrl}" alt="Design preview" class="w-full h-full object-contain" />`;
+        }
+        setCanvasTab(state.activeCanvasTab || "preview");
+      }
+
+      function setCanvasTab(tabName) {
+        state.activeCanvasTab = tabName;
+        canvasTabButtons.forEach((btn) => {
+          const active = btn.dataset.canvasTab === tabName;
+          btn.className = active
+            ? "canvas-tab-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-zinc-950"
+            : "canvas-tab-btn px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-white";
+        });
+        tabPanelPreview.classList.toggle("hidden", tabName !== "preview");
+        tabPanelCode.classList.toggle("hidden", tabName !== "code");
+        tabPanelImage.classList.toggle("hidden", tabName !== "image");
+        tabPanelLogs.classList.toggle("hidden", tabName !== "logs");
+      }
+
+      function setMobilePane(pane) {
+        if (pane === "chat") {
+          chatPane.classList.remove("hidden");
+          canvasPane.classList.add("hidden");
+          canvasPane.classList.remove("flex");
+          mobileTabChat.className = "px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-zinc-950";
+          mobileTabCanvas.className = "px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-white";
+        } else {
+          chatPane.classList.add("hidden");
+          canvasPane.classList.remove("hidden");
+          canvasPane.classList.add("flex");
+          mobileTabChat.className = "px-2.5 py-1 rounded-md text-xs font-medium text-zinc-400 hover:text-white";
+          mobileTabCanvas.className = "px-2.5 py-1 rounded-md text-xs font-semibold bg-white text-zinc-950";
+        }
+      }
+
+      function renderAll() {
+        renderHeaderAndEffort();
+        renderConversations();
+        renderSkills();
+        renderQuickModels();
+        renderMessages();
+        renderCanvas();
+      }
+
+      // Drawers & Popovers
+      function closeAllPopovers() {
+        pluginPopover.classList.add("hidden");
+        modelPopover.classList.add("hidden");
+      }
+      function openHistoryDrawer() {
+        historyDrawer.classList.remove("hidden");
+        historyBackdrop.classList.remove("hidden");
+      }
+      function closeHistoryDrawer() {
+        if (window.innerWidth < 1024) {
+          historyDrawer.classList.add("hidden");
+          historyBackdrop.classList.add("hidden");
+        }
+      }
+      function openConfigModal() {
+        closeAllPopovers();
+        httpEndpointInput.value = state.config.httpEndpoint;
+        toolEndpointInput.value = state.config.toolEndpoint;
+        imageEndpointInput.value = state.config.imageEndpoint;
+        apiKeyInput.value = state.config.apiKey;
+        modelSelect.value = state.config.modelPreset;
+        customModelInput.value = state.config.customModel;
+        customModelInput.disabled = modelSelect.value !== "Custom";
+        configModal.classList.remove("hidden");
+      }
+      function closeConfigModal() {
+        configModal.classList.add("hidden");
+      }
+
+      function createNewChat() {
+        const id = createId();
+        state.conversations.unshift({
+          id,
+          title: "New Studio Session",
+          messages: [],
+          code: DEFAULT_PREVIEW_HTML,
+          updatedAt: Date.now()
+        });
+        state.activeChatId = id;
+        saveState();
+        renderAll();
+        closeHistoryDrawer();
+        showToast("New chat created.");
+      }
+
+      // Image Generation Helper
+      async function generateImage(promptText) {
+        const imgEndpoint = state.config.imageEndpoint.trim();
+        if (imgEndpoint && state.config.apiKey.trim()) {
+          addLog("API", `Calling image endpoint: ${imgEndpoint}`);
+          try {
+            const res = await fetch(imgEndpoint, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + state.config.apiKey.trim()
+              },
+              body: JSON.stringify({ prompt: promptText, n: 1, size: "1024x1024" })
+            });
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const data = await res.json();
+            const url = data?.data?.[0]?.url || (data?.data?.[0]?.b64_json ? "data:image/png;base64," + data.data[0].b64_json : "");
+            if (url) {
+              state.lastImageDataUrl = url;
+              state.lastImageType = "png";
+              imagePreviewStage.innerHTML = `<img src="${url}" alt="Generated image" class="w-full h-full object-contain" />`;
+              saveState();
+              return url;
+            }
+          } catch (err) {
+            addLog("ERR", `Image API failed (${err.message}), using SVG fallback.`);
+          }
+        }
+        const svgUrl = generateSvgArtwork(promptText);
+        state.lastImageDataUrl = svgUrl;
+        state.lastImageType = "svg";
+        imagePreviewStage.innerHTML = `<img src="${svgUrl}" alt="Generated artwork" class="w-full h-full object-contain" />`;
+        saveState();
+        return svgUrl;
+      }
+
+      // Send Message Flow
+      async function sendMessage() {
+        const text = promptInput.value.trim();
+        if (!text) return;
+
+        const chat = getActiveChat();
+        if (chat.messages.length === 0) {
+          chat.title = text.slice(0, 30) + (text.length > 30 ? "…" : "");
+        }
+
+        const usedModel = getActiveModelName();
+        const usedEffort = state.effort;
+        const skillNames = state.activeSkills
+          .map((id) => AVAILABLE_SKILLS.find((s) => s.id === id)?.name)
+          .filter(Boolean);
+
+        chat.messages.push({ role: "user", content: text });
+        promptInput.value = "";
+        renderConversations();
+        renderMessages();
+        saveState();
+
+        const isImageIntent = /\b(image|poster|artwork|logo|wallpaper|illustration|draw|design an image)\b/i.test(text);
+        const isWebIntent = /\b(build|create|webpage|web app|html|website|dashboard|pricing|timer|card|form|ui)\b/i.test(text);
+        const mode = isImageIntent ? "image" : isWebIntent ? "web" : "chat";
+
+        // Live API Mode
+        const endpoint = state.config.httpEndpoint.trim();
+        if (endpoint) {
+          addLog("API", `POST ${endpoint} | model=${usedModel} | effort=${usedEffort}`);
+          const idx = chat.messages.length;
+          const thinkStart = Date.now();
+          chat.messages.push({
+            role: "assistant",
+            model: usedModel,
+            effort: usedEffort,
+            workflow: createWorkflowSteps(mode, "active"),
+            isThinking: true,
+            thinkingOpen: true,
+            thinking: "Waiting for model reasoning...",
+            thinkDuration: "0.0s",
+            content: "Generating..."
+          });
+          renderMessages();
+
+          const liveTimer = setInterval(() => {
+            const elapsed = ((Date.now() - thinkStart) / 1000).toFixed(1) + "s";
+            chat.messages[idx].thinkDuration = elapsed;
+            const timerEls = messagesList.querySelectorAll(".think-timer");
+            if (timerEls.length > 0) timerEls[timerEls.length - 1].textContent = elapsed;
+          }, 100);
+
+          try {
+            const headers = { "Content-Type": "application/json" };
+            if (state.config.apiKey.trim()) headers["Authorization"] = "Bearer " + state.config.apiKey.trim();
+            const sysPrompt = `You are AI Studio. Reasoning effort: ${usedEffort} (${EFFORT_META[usedEffort].budget} budget). Active skills: ${skillNames.join(", ") || "none"}. Always start your response with a concise <think>...</think> reasoning block explaining your plan. When asked to build a web app or UI, return a complete single-file HTML document inside a \`\`\`html code block.`;
+
+            const res = await fetch(endpoint, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({
+                model: usedModel,
+                effort: usedEffort,
+                messages: [{ role: "system", content: sysPrompt }].concat(chat.messages.slice(0, idx).map((m) => ({ role: m.role, content: m.content })))
+              })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status} ${res.statusText}`);
+            const data = await res.json();
+            const msgObj = data?.choices?.[0]?.message;
+            const rawReply = msgObj?.content || data?.content || JSON.stringify(data);
+            const parsed = parseThinkTags(rawReply);
+            const apiReasoning = msgObj?.reasoning_content || msgObj?.reasoning || "";
+            const finalThinking = [apiReasoning, parsed.thinking].filter(Boolean).join("\n\n");
+            const html = extractHtmlFromText(parsed.content) || extractHtmlFromText(rawReply);
+
+            clearInterval(liveTimer);
+            const finalElapsed = ((Date.now() - thinkStart) / 1000).toFixed(1) + "s";
+            chat.messages[idx].isThinking = false;
+            chat.messages[idx].thinkingOpen = false;
+            chat.messages[idx].thinkDuration = finalElapsed;
+            chat.messages[idx].thinking = finalThinking;
+            chat.messages[idx].content = parsed.content || rawReply;
+            chat.messages[idx].workflow = createWorkflowSteps(html ? "web" : mode, "done");
+
+            if (html) {
+              chat.code = html;
+              chat.messages[idx].hasCode = true;
+              codeEditorInput.value = html;
+              livePreviewFrame.srcdoc = html;
+              setCanvasTab("preview");
+              if (window.innerWidth < 1024) setMobilePane("canvas");
+              addLog("INFO", "Extracted HTML block and updated Live Preview.");
+            }
+          } catch (err) {
+            clearInterval(liveTimer);
+            chat.messages[idx].isThinking = false;
+            chat.messages[idx].thinkingOpen = false;
+            chat.messages[idx].thinkDuration = ((Date.now() - thinkStart) / 1000).toFixed(1) + "s";
+            chat.messages[idx].workflow = [];
+            chat.messages[idx].content = `API Error: ${err.message}. Check Config or clear HTTP Endpoint for built-in local mode.`;
+            addLog("ERR", err.message);
+          }
+          renderMessages();
+          saveState();
+          return;
+        }
+
+        // Offline / Built-in Studio Mode with <think> reasoning + workflow + timer
+        const localStart = Date.now();
+        if (isImageIntent) {
+          addLog("INFO", `Designing artwork locally for: "${text}"`);
+          const url = await generateImage(text);
+          const thinking = `Intent: image generation\nPrompt: "${text}"\nEffort: ${usedEffort} (${EFFORT_META[usedEffort].budget} budget)\nPlan: Select palette hash -> layer SVG shapes & wave horizon -> render into Design tab.`;
+          chat.messages.push({
+            role: "assistant",
+            model: usedModel,
+            effort: usedEffort,
+            workflow: createWorkflowSteps("image", "done"),
+            thinkDuration: ((Date.now() - localStart) / 1000).toFixed(1) + "s",
+            thinking,
+            content: `Designed artwork for "${text}" at [${usedEffort}] effort. Opened in the Design tab.`,
+            imageUrl: url
+          });
+          setCanvasTab("image");
+          if (window.innerWidth < 1024) setMobilePane("canvas");
+        } else if (isWebIntent) {
+          addLog("INFO", `Building web app locally for: "${text}"`);
+          const html = buildLocalWebApp(text);
+          chat.code = html;
+          codeEditorInput.value = html;
+          livePreviewFrame.srcdoc = html;
+          const thinking = `Intent: web app build\nPrompt: "${text}"\nSkills: ${skillNames.join(", ") || "none"}\nEffort: ${usedEffort} (${EFFORT_META[usedEffort].budget} budget)\nPlan: Assemble dark glass single-file HTML -> wire interactive JS -> inject into sandboxed Live Preview iframe.`;
+          chat.messages.push({
+            role: "assistant",
+            model: usedModel,
+            effort: usedEffort,
+            workflow: createWorkflowSteps("web", "done"),
+            thinkDuration: ((Date.now() - localStart) / 1000).toFixed(1) + "s",
+            thinking,
+            content: `Built a responsive web app for "${text}" using [${usedEffort}] effort.\nSwitch to the Code tab to inspect or edit, or interact directly inside Live Preview.`,
+            hasCode: true
+          });
+          setCanvasTab("preview");
+          if (window.innerWidth < 1024) setMobilePane("canvas");
+        } else {
+          const thinking = `Intent: general chat\nEffort: ${usedEffort} (${EFFORT_META[usedEffort].budget} budget)\nActive skills: ${skillNames.join(", ") || "none"}\nMode: Local Studio (no HTTP endpoint configured).`;
+          chat.messages.push({
+            role: "assistant",
+            model: usedModel,
+            effort: usedEffort,
+            workflow: createWorkflowSteps("chat", "done"),
+            thinkDuration: ((Date.now() - localStart) / 1000).toFixed(1) + "s",
+            thinking,
+            content: `[${usedModel} · ${usedEffort} effort]\nSkills: ${skillNames.join(", ") || "none"}\n\nI can build live web apps (try "Build a pricing page") or design images (try "Design an abstract neon poster"). Connect an HTTP Endpoint in Config for live LLM responses.`
+          });
+        }
+        renderMessages();
+        saveState();
+      }
+
+      // Event Wiring
+      toggleHistoryBtn.addEventListener("click", () => {
+        if (historyDrawer.classList.contains("hidden")) openHistoryDrawer();
+        else historyDrawer.classList.add("hidden");
+      });
+      closeHistoryBtn.addEventListener("click", closeHistoryDrawer);
+      historyBackdrop.addEventListener("click", closeHistoryDrawer);
+      newChatBtn.addEventListener("click", createNewChat);
+      drawerNewChatBtn.addEventListener("click", createNewChat);
+
+      mobileTabChat.addEventListener("click", () => setMobilePane("chat"));
+      mobileTabCanvas.addEventListener("click", () => setMobilePane("canvas"));
+
+      effortButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.effort = btn.dataset.effort;
+          saveState();
+          renderHeaderAndEffort();
+          addLog("INFO", `Reasoning effort set to ${state.effort} (${EFFORT_META[state.effort].budget}).`);
+        });
+      });
+
+      pluginsBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const show = pluginPopover.classList.contains("hidden");
+        closeAllPopovers();
+        if (show) {
+          pluginMenuMain.classList.remove("hidden");
+          pluginMenuSkills.classList.add("hidden");
+          pluginMenuPrompts.classList.add("hidden");
+          pluginMenuMcps.classList.add("hidden");
+          pluginPopover.classList.remove("hidden");
+        }
+      });
+
+      pluginPopover.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const sub = e.target.closest("[data-open-subpanel]");
+        if (sub) {
+          const target = sub.dataset.openSubpanel;
+          pluginMenuMain.classList.add("hidden");
+          pluginMenuSkills.classList.toggle("hidden", target !== "skills");
+          pluginMenuPrompts.classList.toggle("hidden", target !== "prompts");
+          pluginMenuMcps.classList.toggle("hidden", target !== "mcps");
+          return;
+        }
+        if (e.target.closest("[data-back-plugins]")) {
+          pluginMenuMain.classList.remove("hidden");
+          pluginMenuSkills.classList.add("hidden");
+          pluginMenuPrompts.classList.add("hidden");
+          pluginMenuMcps.classList.add("hidden");
+          return;
+        }
+        if (e.target.closest("[data-open-config]")) {
+          openConfigModal();
+          return;
+        }
+        const qp = e.target.closest("[data-quick-prompt]");
+        if (qp) {
+          promptInput.value = qp.dataset.quickPrompt;
+          closeAllPopovers();
+          promptInput.focus();
+        }
+      });
+
+      welcomeState.addEventListener("click", (e) => {
+        const qp = e.target.closest("[data-quick-prompt]");
+        if (!qp) return;
+        promptInput.value = qp.dataset.quickPrompt;
+        sendMessage();
+      });
+
+      messagesList.addEventListener("click", (e) => {
+        if (e.target.closest("[data-jump-preview]")) {
+          setCanvasTab("preview");
+          if (window.innerWidth < 1024) setMobilePane("canvas");
+        }
+      });
+
+      skillsChecklist.addEventListener("change", (e) => {
+        const id = e.target.dataset?.skillId;
+        if (!id) return;
+        if (e.target.checked && !state.activeSkills.includes(id)) state.activeSkills.push(id);
+        if (!e.target.checked) state.activeSkills = state.activeSkills.filter((s) => s !== id);
+        saveState();
+        renderSkills();
+      });
+
+      activeSkillsChips.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-remove-skill]");
+        if (!btn) return;
+        state.activeSkills = state.activeSkills.filter((s) => s !== btn.dataset.removeSkill);
+        saveState();
+        renderSkills();
+      });
+
+      modelSwitchBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const show = modelPopover.classList.contains("hidden");
+        closeAllPopovers();
+        if (show) {
+          renderQuickModels();
+          modelPopover.classList.remove("hidden");
+        }
+      });
+
+      modelPopover.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const btn = e.target.closest("[data-quick-model]");
+        if (!btn) return;
+        state.config.modelPreset = btn.dataset.quickModel;
+        saveState();
+        renderHeaderAndEffort();
+        renderQuickModels();
+        modelPopover.classList.add("hidden");
+        if (btn.dataset.quickModel === "Custom" && !state.config.customModel.trim()) openConfigModal();
+      });
+
+      openConfigFromModelBtn.addEventListener("click", openConfigModal);
+      openConfigBtn.addEventListener("click", openConfigModal);
+      closeConfigBtn.addEventListener("click", closeConfigModal);
+      cancelConfigBtn.addEventListener("click", closeConfigModal);
+      configModal.addEventListener("click", (e) => { if (e.target === configModal) closeConfigModal(); });
+
+      toggleApiKeyBtn.addEventListener("click", () => {
+        const masked = apiKeyInput.type === "password";
+        apiKeyInput.type = masked ? "text" : "password";
+        toggleApiKeyBtn.textContent = masked ? "Hide" : "Show";
+      });
+      modelSelect.addEventListener("change", () => {
+        customModelInput.disabled = modelSelect.value !== "Custom";
+      });
+
+      configForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.config.httpEndpoint = httpEndpointInput.value.trim();
+        state.config.toolEndpoint = toolEndpointInput.value.trim();
+        state.config.imageEndpoint = imageEndpointInput.value.trim();
+        state.config.apiKey = apiKeyInput.value;
+        state.config.modelPreset = modelSelect.value;
+        state.config.customModel = customModelInput.value.trim();
+        saveState();
+        renderHeaderAndEffort();
+        renderQuickModels();
+        closeConfigModal();
+        showToast("Config saved.");
+        addLog("INFO", "Model configuration updated.");
+      });
+
+      resetConfigBtn.addEventListener("click", () => {
+        state = createDefaultState();
+        saveState();
+        renderAll();
+        closeConfigModal();
+        showToast("Reset to defaults.");
+      });
+
+      canvasTabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => setCanvasTab(btn.dataset.canvasTab));
+      });
+
+      runCodeBtn.addEventListener("click", () => {
+        const chat = getActiveChat();
+        chat.code = codeEditorInput.value;
+        livePreviewFrame.srcdoc = chat.code;
+        saveState();
+        setCanvasTab("preview");
+        showToast("Preview updated.");
+        addLog("INFO", "Executed code editor contents in sandboxed iframe.");
+      });
+
+      copyCodeBtn.addEventListener("click", () => copyToClipboard(codeEditorInput.value));
+
+      downloadHtmlBtn.addEventListener("click", () => {
+        const blob = new Blob([codeEditorInput.value], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "ai-studio-app.html";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      openNewTabBtn.addEventListener("click", () => {
+        const blob = new Blob([codeEditorInput.value], { type: "text/html" });
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank", "noopener");
+      });
+
+      generateQuickImageBtn.addEventListener("click", () => {
+        const p = quickImagePrompt.value.trim() || "Futuristic dark glass horizon";
+        generateImage(p);
+        showToast("Artwork generated.");
+      });
+
+      downloadImageBtn.addEventListener("click", () => {
+        if (!state.lastImageDataUrl) {
+          showToast("No image generated yet.");
+          return;
+        }
+        const a = document.createElement("a");
+        a.href = state.lastImageDataUrl;
+        a.download = "ai-studio-design." + (state.lastImageType || "svg");
+        a.click();
+      });
+
+      clearLogsBtn.addEventListener("click", () => {
+        logs = [];
+        logsContainer.innerHTML = "";
+      });
+
+      sendBtn.addEventListener("click", sendMessage);
+      promptInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          sendMessage();
+        }
+      });
+
+      document.addEventListener("click", closeAllPopovers);
+
+      // Init
+      addLog("INFO", "AI Studio initialized (zero-animation dark glass mode).");
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
